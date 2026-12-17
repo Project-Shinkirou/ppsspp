@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// The standard libretro frontend owns scheduling and presentation.
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <algorithm>
+#include <cctype>
+#include <filesystem>
+#include "bridge.hpp"
+
+namespace {
+namespace fs = std::filesystem;
+const retro_variable defaults[] = {
+    {"ppsspp_backend", "none"},
+    {"ppsspp_software_rendering", "enabled"},
+    {nullptr, nullptr},
+};
+
+fs::path module_directory() {
+    HMODULE module = nullptr;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                            GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            reinterpret_cast<LPCWSTR>(&defaults), &module))
+        return {};
+    wchar_t buffer[32768];
+    auto n = GetModuleFileNameW(module, buffer, 32768);
+    if (!n || n == 32768) return {};
+    return fs::path(buffer).parent_path();
+}
+
+bool resolve(const std::string &root, RetroGame *game, bool prepare) {
+    const auto dir = fs::u8path(root);
+    if (!fs::is_directory(dir)) return false;
+    fs::path content;
+    for (const auto &entry : fs::directory_iterator(dir)) {
+        if (!entry.is_regular_file() || entry.is_symlink()) continue;
+        auto ext = entry.path().extension().u8string();
+        std::transform(ext.begin(), ext.end(), ext.begin(),
+            [](unsigned char c) { return char(std::tolower(c)); });
+        if (ext != ".iso" && ext != ".cso" && ext != ".pbp" && ext != ".chd"
+            && ext != ".elf" && ext != ".prx") continue;
+        if (!content.empty()) return false;
+        content = entry.path();
+    }
+    if (content.empty()) return false;
+    if (!prepare) return true;
+    auto base = module_directory();
+    if (base.empty()) return false;
+    const auto system = base / "system";
+    if (!fs::is_regular_file(system / "PPSSPP" / "compat.ini")) return false;
+    const auto saves = dir / ".shinki" / "ppsspp";
+    for (const auto &p : {dir / ".shinki", saves}) {
+        if (fs::is_symlink(p)) return false;
+        fs::create_directory(p);
+    }
+    game->content = content.u8string();
+    game->system = system.u8string();
+    game->save = saves.u8string();
+    return true;
+}
+} // namespace
+
+const RetroProducer producer = {"psp", "ppsspp", "PPSSPP", "Sony PSP",
+    "psp-umd", resolve, nullptr, nullptr, "0.1.0", defaults, false};
