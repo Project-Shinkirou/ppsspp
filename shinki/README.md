@@ -13,3 +13,4 @@ Run `python shinki/pack.py` from the checkout root to produce `shinki/out/ppsspp
 The common bridge maps Q and E to the two shoulder buttons. F/H and T/G drive the left stick, J/L and I/K the right. These are digital emulations of the axes. Native analog input has not been verified.
 
 For Web, the upstream Emscripten make target selects pthreads, SIMD and a static archive without FFmpeg. PPSSPP treats Emscripten as x86 in ppsspp_config.h. On Emscripten 6.0.6 a direct compile of libretro.cpp failed in x86intrin.h. An isolated compile of that translation unit succeeded when the x86 overrides were disabled. This is not evidence of full linkage, browser execution, movie support or target speed.
+After packaging the Windows DLL, run python shinki/release.py to create the Windows archive and validate the fork identity, descriptor, licenses and file hashes using CoreKit 86b061971e5cd4e6a249e9d159ab939128d3d086.
