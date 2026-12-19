@@ -31,6 +31,13 @@ bool resolve(const std::string &root, RetroGame *game, bool prepare) {
     const auto dir = fs::u8path(root);
     if (!fs::is_directory(dir)) return false;
     fs::path content;
+    // The desktop ISO importer returns the directory containing PSP_GAME.
+    const auto disc = dir / "PSP_GAME";
+    const auto sys = disc / "SYSDIR";
+    const auto boot = sys / "EBOOT.BIN";
+    if (!fs::is_symlink(disc) && !fs::is_symlink(sys) &&
+        !fs::is_symlink(boot) && fs::is_regular_file(boot))
+        content = dir;
     for (const auto &entry : fs::directory_iterator(dir)) {
         if (!entry.is_regular_file() || entry.is_symlink()) continue;
         auto ext = entry.path().extension().u8string();
@@ -60,4 +67,4 @@ bool resolve(const std::string &root, RetroGame *game, bool prepare) {
 } // namespace
 
 const RetroProducer producer = {"psp", "ppsspp", "PPSSPP", "Sony PSP",
-    "psp-umd", resolve, nullptr, nullptr, "0.1.0", defaults, false};
+    "psp-umd", resolve, nullptr, nullptr, "2.0.1-shinki-1", defaults, false};

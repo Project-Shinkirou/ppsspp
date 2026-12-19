@@ -1,5 +1,7 @@
 # PPSSPP software output on ShinkiEMU
 
+Windows x64 package 2.0.1-shinki-1 uses upstream snapshot 679e3400feaf937c77f2c831a3267e81f3a117c4 after the 2.0.1 release and CoreKit 86b061971e5cd4e6a249e9d159ab939128d3d086. Use an ABI v4 Manager with PSP recognition. Manager 0.5.0 is incompatible. Use one game per folder. A disc directory must contain PSP_GAME/SYSDIR/EBOOT.BIN. Keep the entire directory when moving saves.
+
 The adapter adds a CoreKit producer to the normal libretro build. Keep this checkout next to CoreKit. Initialize the libretro and engine submodules following the upstream build instructions. In the MSYS2 shell from libretro/ run
 
 ```sh
