@@ -14,3 +14,10 @@ The common bridge maps Q and E to the two shoulder buttons. F/H and T/G drive th
 
 For Web, the upstream Emscripten make target selects pthreads, SIMD and a static archive without FFmpeg. PPSSPP treats Emscripten as x86 in ppsspp_config.h. On Emscripten 6.0.6 a direct compile of libretro.cpp failed in x86intrin.h. An isolated compile of that translation unit succeeded when the x86 overrides were disabled. This is not evidence of full linkage, browser execution, movie support or target speed.
 After packaging the Windows DLL, run python shinki/release.py to create the Windows archive and validate the fork identity, descriptor, licenses and file hashes using CoreKit 86b061971e5cd4e6a249e9d159ab939128d3d086.
+
+
+## Windows caption development branch
+
+Use CoreKit acd48972f2def8bcfbc79061572acce147c0953e for this branch. The earlier release instructions document the published package. Recompile the bridge and producer together. Caption v2 sends a replaceable draft followed by a stable JSON view for host translation. Hosts advertising v1 alone receive UTF-8 captions. Translation is overlay-only.
+
+The Windows hook covers the Japanese Ever17 Premium Edition (ULJM05437). It reads a bounded, NUL-terminated CP932 cue only when the two current-line buffers agree. Archive text and history are deliberately excluded. Other games receive no PSP text events. Alternate revisions or patches can move the buffers and need independent validation. The hook never writes to PSP RAM.
