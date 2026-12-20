@@ -37,6 +37,9 @@ with tempfile.TemporaryDirectory() as tmp:
     js = (out/"core.mjs").read_text("utf8")
     js = js.replace("wait.value.then(checkMailbox)", "if(wait.async)wait.value.then(checkMailbox);else queueMicrotask(checkMailbox)")
     (out/"core.mjs").write_text(js,"utf8")
+    # Blob-loaded Manager glue is also the pthread worker module.
+    js = js.replace('new URL("core.mjs", import.meta.url)', 'new URL(import.meta.url)')
+    js = js.replace('new URL("core.mjs",import.meta.url)', 'new URL(import.meta.url)')
     js = js.replace("export default createCore;","")
     js += "\n"+(kit/"Source/SDK/shinki-emu-browser/bindings.js").read_text("utf8")
     js += "\n"+(bridge/"bindings.js").read_text("utf8")
