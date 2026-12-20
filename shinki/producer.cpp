@@ -110,4 +110,4 @@ void flushHook() {
 } // namespace
 
 const RetroProducer producer = {"psp", "ppsspp", "PPSSPP", "Sony PSP",
-    "psp-umd", resolve, installHook, flushHook, "2.0.1-shinki-1", defaults, false};
+    "psp-umd", resolve, installHook, flushHook, "2.0.1-shinki-2", defaults, false};
