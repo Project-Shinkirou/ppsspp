@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
-#include <windows.h>
+#include "services.hpp"
 #include <cstring>
 #include <string>
 #include "hle_observer.hpp"
@@ -12,11 +12,11 @@ class Strings {
     bool enabled = false, ambiguous = false;
 
     static std::string decode(const unsigned char *p, unsigned size, ShinkiEncoding enc) {
-        wchar_t text[512];
+        char16_t text[512];
         int n = 0;
         if (enc == ShinkiEncoding::UTF16) {
             while (unsigned(n * 2 + 1) < size && n < 512) {
-                text[n] = wchar_t(p[n*2] | (unsigned(p[n*2+1]) << 8));
+                text[n] = char16_t(p[n*2] | (unsigned(p[n*2+1]) << 8));
                 if (!text[n]) break;
                 ++n;
             }
@@ -24,18 +24,16 @@ class Strings {
         } else {
             const auto *end = static_cast<const unsigned char *>(std::memchr(p, 0, size));
             if (!end || end == p) return {};
-            auto convert = [&](UINT cp) {
-                return MultiByteToWideChar(cp, MB_ERR_INVALID_CHARS,
-                    reinterpret_cast<const char *>(p), int(end-p), text, 512);
-            };
-            if (enc != ShinkiEncoding::SJIS) n = convert(CP_UTF8);
-            if (!n && enc != ShinkiEncoding::UTF8) n = convert(932);
+            if (enc != ShinkiEncoding::SJIS)
+                n = shinki_retro_decode(false, p, end - p, text, 512);
+            if (!n && enc != ShinkiEncoding::UTF8)
+                n = shinki_retro_decode(true, p, end - p, text, 512);
         }
         if (n < 3) return {};
         unsigned cjk = 0, letters = 0;
         bool space = false;
         for (int i = 0; i < n; ++i) {
-            wchar_t c = text[i];
+            char16_t c = text[i];
             if ((c < 32 && c != 10 && c != 13) || c == 127 || c == '/' ||
                 c == 92 || c == '@' || c == '%' || c == '=' || c == 0xfffd) return {};
             if ((c >= 0x3041 && c <= 0x30ff) || (c >= 0x4e00 && c <= 0x9fff) ||
@@ -45,8 +43,7 @@ class Strings {
         }
         if (cjk < 2 && !(letters >= 6 && space)) return {};
         char out[1536];
-        int len = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text, n,
-                                      out, sizeof(out), nullptr, nullptr);
+        int len = shinki_retro_utf8(text, n, out, sizeof(out));
         return std::string(out, len);
     }
 

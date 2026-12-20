@@ -35,3 +35,16 @@ This heuristic can miss short text, single-buffer engines, non-Japanese strings 
 The Shinki build observes the three sceCcc string length routines and six conversions between UTF-8, UTF-16LE and Shift JIS. It keeps the title's native libccc.prx when detected and enables the built-in converter when the module is missing. Calls within a native module bypass the HLE observer. SysclibForKernel strlen reads the input, while strcpy and strcat observe the destination after a successful copy.
 
 The observer reads at most 1024 bytes per string with a budget of 128 calls per emulated frame. It rejects unterminated strings, likely paths and ambiguous batches, prefers actual font draws, and leaves the mirrored-text fallback available. Library strings can include menus and preloaded text. Captions go to the configured translation provider. The standalone hle_text_test.cpp exercises decoding and filtering on Windows.
+
+
+## Cross-platform development
+
+Use the matching CoreKit libretro-platforms development branch. The bridge
+uses the host audio service and shared Rust PCM converter and encoding
+services. For Linux, Android, OpenHarmony and Apple SDK targets, run
+python shinki/native_build.py <Rust target> with the appropriate SDK.
+Windows continues to use the native Windows recipe. The local development
+package is not a reviewed release identity.
+Web builds use python shinki/web_build.py with Emscripten 6.0.6 and Rust
+source installed. Shared WebAssembly memory requires cross-origin isolation.
+Current browser-host integration and long-running session closure are experimental.

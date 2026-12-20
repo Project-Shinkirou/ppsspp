@@ -386,7 +386,7 @@ ifeq ($(PLATFORM_EXT), android)
 COREFLAGS += -DHAVE_DLFCN_H
 # newlib has no <sys/auxv.h>, so cpu_features must not go looking for getauxval.
 else ifneq (,$(filter libnx libounce,$(platform)))
-else ifneq ($(PLATFORM_EXT), win32)
+else ifeq (,$(filter win32 emscripten darwin,$(PLATFORM_EXT)))
 COREFLAGS += -DHAVE_STRONG_GETAUXVAL
 endif
 ifneq (,$(findstring osx,$(platform)))
@@ -414,7 +414,7 @@ SOURCES_C += \
 # it has neither - which is the Switch. cpu_features' own CMakeLists only builds
 # it `if(UNIX)` for the same reason, and nothing references it there: the aarch64
 # implementation that calls into it compiles away without CPU_FEATURES_OS_LINUX.
-ifeq (,$(filter libnx libounce,$(platform))$(filter win32,$(PLATFORM_EXT)))
+ifeq (,$(filter libnx libounce,$(platform))$(filter win32 emscripten darwin,$(PLATFORM_EXT)))
 SOURCES_C += \
 	$(EXTDIR)/cpu_features/src/hwcaps.c
 endif
@@ -710,7 +710,9 @@ SOURCES_CXX += $(COMMONDIR)/MemArenaHorizon.cpp \
 	       $(COMMONDIR)/MemoryUtilHorizon.cpp \
 	       $(EXTDIR)/glslang/glslang/OSDependent/Unix/ossource.cpp
 else
+ifeq (,$(filter ohos emscripten,$(PLATFORM_EXT)))
 COREFLAGS += -DVK_USE_PLATFORM_XLIB_KHR
+endif
 SOURCES_CXX += $(COMMONDIR)/MemArenaPosix.cpp \
 	       $(EXTDIR)/glslang/glslang/OSDependent/Unix/ossource.cpp
 endif

@@ -1,0 +1,29 @@
+{
+  "plugin_id": "ppsspp",
+  "family_id": "psp",
+  "display_name": "PPSSPP",
+  "version": "2.0.1-shinki-2",
+  "abi_layout": "53484b4900040001",
+  "prebuilt": "out/web",
+  "license": "GPL-2.0-or-later",
+  "licenses": [
+    "LICENSE.TXT",
+    "ext/ffmpeg/COPYING.LGPLv2.1",
+    "shinki/README.md"
+  ],
+  "userFiles": [
+    ".shinki/ppsspp/"
+  ],
+  "captions": true,
+  "media": {
+    "system": "ppsspp",
+    "extensions": [
+      "iso",
+      "cso",
+      "pbp",
+      "chd",
+      "elf",
+      "prx"
+    ]
+  }
+}
