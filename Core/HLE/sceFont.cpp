@@ -830,11 +830,19 @@ inline bool LoadedFont::GetCharInfo(int charCode, PGFCharInfo *charInfo, int gly
 	return GetPGF()->GetCharInfo(charCode, charInfo, altCharCode, glyphType);
 }
 
+#ifdef SHINKI_FONT_CAPTURE
+extern void shinkiFontGlyph(unsigned code, unsigned surface, int x, int y);
+#endif
+
 inline void LoadedFont::DrawCharacter(const GlyphImage *image, int clipX, int clipY, int clipWidth, int clipHeight, int charCode, int glyphType) const {
 	_dbg_assert_(IsValid());
 	auto fontLib = GetFontLib();
 	int altCharCode = fontLib == NULL ? -1 : fontLib->GetAltCharCode();
 	GetPGF()->DrawCharacter(image, clipX, clipY, clipWidth, clipHeight, charCode, altCharCode, glyphType);
+#ifdef SHINKI_FONT_CAPTURE
+	if (glyphType == FONT_PGF_CHARGLYPH)
+		shinkiFontGlyph(charCode, image->bufferPtr, image->xPos64, image->yPos64);
+#endif
 }
 
 static FontLib *GetFontLib(u32 handle) {

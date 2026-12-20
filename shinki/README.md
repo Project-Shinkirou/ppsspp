@@ -20,4 +20,6 @@ After packaging the Windows DLL, run python shinki/release.py to create the Wind
 
 Use CoreKit acd48972f2def8bcfbc79061572acce147c0953e for this branch. The earlier release instructions document the published package. Recompile the bridge and producer together. Caption v2 sends a replaceable draft followed by a stable JSON view for host translation. Hosts advertising v1 alone receive UTF-8 captions. Translation is overlay-only.
 
-The Windows hook covers the Japanese Ever17 Premium Edition (ULJM05437). It reads a bounded, NUL-terminated CP932 cue only when the two current-line buffers agree. Archive text and history are deliberately excluded. Other games receive no PSP text events. Alternate revisions or patches can move the buffers and need independent validation. The hook never writes to PSP RAM.
+The Windows collector observes foreground glyph drawing through the regular and clipped PSP sceFont APIs. Within each frame it orders glyphs by baseline and horizontal position on the most populated surface. It never scans guest RAM. Games using bitmap fonts, private renderers or prebuilt texture atlases may produce no readable dialogue. A glyph cache can expose only its population order. Menus may also appear.
+
+The API-level approach was informed by [LunaTranslator's PPSSPP HLE hooks](https://github.com/HIllya51/LunaTranslator/blob/1cafa7beee2548a8ad82ff26151bab092378fc88/src/NativeImpl/LunaHook/LunaHook/emulators/ppsspp.cpp). This adapter uses an independent source-level observer, without process injection or game-specific JIT profiles.
