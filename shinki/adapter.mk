@@ -10,5 +10,5 @@ shinki_bridge.o: $(BRIDGE)/bridge.cpp $(BRIDGE)/bridge.hpp $(BRIDGE)/vfs.hpp $(B
 	$(CXX) $(CXXFLAGS) $(SHINKI_FLAGS) -c $(OBJOUT)$@ $<
 shinki_font.o: ../Core/HLE/sceFont.cpp
 	$(CXX) $(CXXFLAGS) -DSHINKI_FONT_CAPTURE -c $(OBJOUT)$@ $<
-shinki_producer.o: ../shinki/producer.cpp ../shinki/caption.hpp $(BRIDGE)/bridge.hpp
+shinki_producer.o: ../shinki/producer.cpp ../shinki/caption.hpp ../shinki/mirrored_text.hpp $(BRIDGE)/bridge.hpp
 	$(CXX) $(CXXFLAGS) $(SHINKI_FLAGS) -c $(OBJOUT)$@ $<
