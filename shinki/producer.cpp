@@ -7,17 +7,25 @@
 #include <filesystem>
 #include "bridge.hpp"
 #include "caption.hpp"
+#include "hle_text.hpp"
 #include "mirrored_text.hpp"
 
 namespace {
 psp_caption::Collector captions;
+psp_caption::Strings strings;
+bool fontDraw = false;
 psp_caption::MirroredText mirrored;
 bool useFallback = false;
+}
+
+void shinkiString(const unsigned char *data, unsigned size, ShinkiEncoding enc) {
+    strings.observe(data, size, enc);
 }
 
 void shinkiFontGlyph(unsigned code, unsigned surface, int x, int y) {
     if (useFallback) mirrored.reset();
     useFallback = false;
+    fontDraw = true;
     captions.glyph(code, surface, x, y);
 }
 
@@ -81,11 +89,20 @@ bool resolve(const std::string &root, RetroGame *game, bool prepare) {
 void installHook(void (*sink)(const char *)) {
     mirrored.reset();
     useFallback = sink != nullptr;
+    fontDraw = false;
+    strings.reset(sink != nullptr);
     captions.reset(sink != nullptr);
 }
 
 void flushHook() {
+    auto text = strings.take();
     captions.flush();
+    const bool drawn = fontDraw;
+    fontDraw = false;
+    if (!drawn && !text.empty()) {
+        shinki_retro_redraw(text);
+        return;
+    }
     if (useFallback)
         mirrored.poll(static_cast<const unsigned char *>(retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM)),
                       retro_get_memory_size(RETRO_MEMORY_SYSTEM_RAM));

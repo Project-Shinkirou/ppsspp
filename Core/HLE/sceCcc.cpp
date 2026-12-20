@@ -15,6 +15,9 @@
 // Official git repository and contact information can be found at
 // https://github.com/hrydgard/ppsspp and http://www.ppsspp.org/.
 
+#ifdef SHINKI_STRING_CAPTURE
+#include "shinki/hle_observer.hpp"
+#endif
 #include "Common/Data/Encoding/Utf8.h"
 #include "Common/Data/Encoding/Utf16.h"
 #include "Common/Data/Encoding/Shiftjis.h"
@@ -119,6 +122,9 @@ static int sceCccUTF8toUTF16(u32 dstAddr, u32 dstSize, u32 srcAddr)
 	// Round dstSize down if it represents half a character.
 	const auto dstEnd = PSPWCharPointer::Create(dstAddr + (Memory::ClampValidSizeAt(dstAddr, dstSize) & ~1));
 
+#ifdef SHINKI_STRING_CAPTURE
+	shinkiObserve(srcAddr, ShinkiEncoding::UTF8);
+#endif
 	DEBUG_LOG(Log::sceMisc, "sceCccUTF8toUTF16(%08x, %d, %08x)", dstAddr, dstSize, srcAddr);
 	UTF8 utf(src);
 	int n = 0;
@@ -158,6 +164,9 @@ static int sceCccUTF8toSJIS(u32 dstAddr, u32 dstSize, u32 srcAddr)
 
 	const auto dstEnd = PSPCharPointer::Create(dstAddr + Memory::ClampValidSizeAt(dstAddr, dstSize));
 
+#ifdef SHINKI_STRING_CAPTURE
+	shinkiObserve(srcAddr, ShinkiEncoding::UTF8);
+#endif
 	DEBUG_LOG(Log::sceMisc, "sceCccUTF8toSJIS(%08x, %d, %08x)", dstAddr, dstSize, srcAddr);
 	UTF8 utf(src);
 	int n = 0;
@@ -192,6 +201,9 @@ static int sceCccUTF16toUTF8(u32 dstAddr, u32 dstSize, u32 srcAddr)
 
 	const auto dstEnd = PSPCharPointer::Create(dstAddr + Memory::ClampValidSizeAt(dstAddr, dstSize));
 
+#ifdef SHINKI_STRING_CAPTURE
+	shinkiObserve(srcAddr, ShinkiEncoding::UTF16);
+#endif
 	DEBUG_LOG(Log::sceMisc, "sceCccUTF16toUTF8(%08x, %d, %08x)", dstAddr, dstSize, srcAddr);
 	UTF16LE utf(src);
 	int n = 0;
@@ -230,6 +242,9 @@ static int sceCccUTF16toSJIS(u32 dstAddr, u32 dstSize, u32 srcAddr)
 
 	const auto dstEnd = PSPCharPointer::Create(dstAddr + Memory::ClampValidSizeAt(dstAddr, dstSize));
 
+#ifdef SHINKI_STRING_CAPTURE
+	shinkiObserve(srcAddr, ShinkiEncoding::UTF16);
+#endif
 	DEBUG_LOG(Log::sceMisc, "sceCccUTF16toSJIS(%08x, %d, %08x)", dstAddr, dstSize, srcAddr);
 	UTF16LE utf(src);
 	int n = 0;
@@ -268,6 +283,9 @@ static int sceCccSJIStoUTF8(u32 dstAddr, u32 dstSize, u32 srcAddr)
 
 	const auto dstEnd = PSPCharPointer::Create(dstAddr + Memory::ClampValidSizeAt(dstAddr, dstSize));
 
+#ifdef SHINKI_STRING_CAPTURE
+	shinkiObserve(srcAddr, ShinkiEncoding::SJIS);
+#endif
 	DEBUG_LOG(Log::sceMisc, "sceCccSJIStoUTF8(%08x, %d, %08x)", dstAddr, dstSize, srcAddr);
 	ShiftJIS sjis(src);
 	int n = 0;
@@ -306,6 +324,9 @@ static int sceCccSJIStoUTF16(u32 dstAddr, u32 dstSize, u32 srcAddr)
 
 	const auto dstEnd = PSPWCharPointer::Create(dstAddr + (Memory::ClampValidSizeAt(dstAddr, dstSize) & ~1));
 
+#ifdef SHINKI_STRING_CAPTURE
+	shinkiObserve(srcAddr, ShinkiEncoding::SJIS);
+#endif
 	DEBUG_LOG(Log::sceMisc, "sceCccSJIStoUTF16(%08x, %d, %08x)", dstAddr, dstSize, srcAddr);
 	ShiftJIS sjis(src);
 	int n = 0;
@@ -335,6 +356,9 @@ static int sceCccStrlenUTF8(u32 strAddr)
 		ERROR_LOG(Log::sceMisc, "sceCccStrlenUTF8(%08x): invalid pointer", strAddr);
 		return 0;
 	}
+#ifdef SHINKI_STRING_CAPTURE
+	shinkiObserve(strAddr, ShinkiEncoding::UTF8);
+#endif
 	DEBUG_LOG(Log::sceMisc, "sceCccStrlenUTF8(%08x): invalid pointer", strAddr);
 	return UTF8(str).length();
 }
@@ -347,6 +371,9 @@ static int sceCccStrlenUTF16(u32 strAddr)
 		ERROR_LOG(Log::sceMisc, "sceCccStrlenUTF16(%08x): invalid pointer", strAddr);
 		return 0;
 	}
+#ifdef SHINKI_STRING_CAPTURE
+	shinkiObserve(strAddr, ShinkiEncoding::UTF16);
+#endif
 	DEBUG_LOG(Log::sceMisc, "sceCccStrlenUTF16(%08x): invalid pointer", strAddr);
 	return UTF16LE(str).length();
 }
@@ -359,6 +386,9 @@ static int sceCccStrlenSJIS(u32 strAddr)
 		ERROR_LOG(Log::sceMisc, "sceCccStrlenSJIS(%08x): invalid pointer", strAddr);
 		return 0;
 	}
+#ifdef SHINKI_STRING_CAPTURE
+	shinkiObserve(strAddr, ShinkiEncoding::SJIS);
+#endif
 	DEBUG_LOG(Log::sceMisc, "sceCccStrlenSJIS(%08x): invalid pointer", strAddr);
 	return ShiftJIS(str).length();
 }

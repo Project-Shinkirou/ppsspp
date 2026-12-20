@@ -29,3 +29,9 @@ The API-level approach was informed by [LunaTranslator's PPSSPP HLE hooks](https
 Until the first system glyph draw, the adapter samples the emulator's own guest RAM every six ticks. It looks for an unambiguous pair of recently filled, aligned, NUL-terminated CP932 fields containing the same Japanese text in different surroundings. After discovery it releases the temporary comparison buffer and checks only the two live fields. Loading a state or resetting clears the learned offsets. Nothing is written to guest memory.
 
 This heuristic can miss short text, single-buffer engines, non-Japanese strings and mixed renderers. It may pick up menus or unrelated mirrored strings and adds CPU and memory overhead during discovery. Captions can reach the configured translation provider. Use a local provider for private games. Test with mirrored_text_test.cpp, compiled as C++17 on Windows.
+
+### PSP string services on Windows
+
+The Shinki build observes the three sceCcc string length routines and six conversions between UTF-8, UTF-16LE and Shift JIS. It keeps the title's native libccc.prx when detected and enables the built-in converter when the module is missing. Calls within a native module bypass the HLE observer. SysclibForKernel strlen reads the input, while strcpy and strcat observe the destination after a successful copy.
+
+The observer reads at most 1024 bytes per string with a budget of 128 calls per emulated frame. It rejects unterminated strings, likely paths and ambiguous batches, prefers actual font draws, and leaves the mirrored-text fallback available. Library strings can include menus and preloaded text. Captions go to the configured translation provider. The standalone hle_text_test.cpp exercises decoding and filtering on Windows.

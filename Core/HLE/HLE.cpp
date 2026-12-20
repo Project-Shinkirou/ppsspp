@@ -435,6 +435,15 @@ static bool DiscHasModule(std::string_view filename) {
 }
 void HLECheckModuleAvailability() {
 	g_unavailableDisableFlags = (DisableHLEFlags)0;
+#ifdef SHINKI_STRING_CAPTURE
+	// Keep native module execution when the title supplies its own converter.
+	// Standalone programs without libccc need the HLE imports resolved at boot.
+	if (!pspFileSystem.GetFileInfo("flash0:/kd/libccc.prx").exists &&
+		!File::Exists(Path(PSP_CoreParameter().fileToStart.GetDirectory()) / "libccc.prx") &&
+		!DiscHasModule("libccc.prx")) {
+		g_unavailableDisableFlags |= DisableHLEFlags::sceCcc;
+	}
+#endif
 
 	// libfont.prx/sceFont is shipped on game discs but reads its fonts from flash0:/font and has
 	// nothing to fall back on, so the fonts are required. Checked for every game, since the per-game
