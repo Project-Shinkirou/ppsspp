@@ -1,6 +1,6 @@
 # PPSSPP software output on ShinkiEMU
 
-Windows x64 package 2.0.1-shinki-2 uses upstream snapshot 679e3400feaf937c77f2c831a3267e81f3a117c4 after the 2.0.1 release and CoreKit acd48972f2def8bcfbc79061572acce147c0953e. Use an ABI v4 Manager with PSP recognition. Manager 0.5.0 is incompatible. Use one game per folder. A disc directory must contain PSP_GAME/SYSDIR/EBOOT.BIN. Keep the entire directory when moving saves.
+Windows x64 package 2.0.1-shinki-2 uses upstream snapshot 679e3400feaf937c77f2c831a3267e81f3a117c4 after the 2.0.1 release and CoreKit e1de471b7ae6c54a6c1e7fe1b9f1f27cec92d922. Use an ABI v4 Manager with PSP recognition. Manager 0.5.0 is incompatible. Use one game per folder. A disc directory must contain PSP_GAME/SYSDIR/EBOOT.BIN. Keep the entire directory when moving saves.
 
 The adapter adds a CoreKit producer to the normal libretro build. Keep this checkout next to CoreKit. Initialize the libretro and engine submodules following the upstream build instructions. In the MSYS2 shell from libretro/ run
 
@@ -13,12 +13,12 @@ Run `python shinki/pack.py` from the checkout root to produce `shinki/out/ppsspp
 The common bridge maps Q and E to the two shoulder buttons. F/H and T/G drive the left stick, J/L and I/K the right. These are digital emulations of the axes. Native analog input has not been verified.
 
 For Web, the upstream Emscripten make target selects pthreads, SIMD and a static archive without FFmpeg. PPSSPP treats Emscripten as x86 in ppsspp_config.h. On Emscripten 6.0.6 a direct compile of libretro.cpp failed in x86intrin.h. An isolated compile of that translation unit succeeded when the x86 overrides were disabled. This is not evidence of full linkage, browser execution, movie support or target speed.
-After packaging the Windows DLL, run python shinki/release.py to create the Windows archive and validate the fork identity, descriptor, licenses and file hashes using CoreKit acd48972f2def8bcfbc79061572acce147c0953e.
+After packaging the Windows DLL, run python shinki/release.py to create the Windows archive and validate the fork identity, descriptor, licenses and file hashes using CoreKit e1de471b7ae6c54a6c1e7fe1b9f1f27cec92d922.
 
 
 ## Windows caption development branch
 
-Use CoreKit acd48972f2def8bcfbc79061572acce147c0953e for this branch. Recompile the bridge and producer together. Caption v2 sends a replaceable draft followed by a stable JSON view for host translation. Hosts advertising v1 alone receive UTF-8 captions. Translation is overlay-only.
+Use CoreKit e1de471b7ae6c54a6c1e7fe1b9f1f27cec92d922 for this branch. Recompile the bridge and producer together. Caption v2 sends a replaceable draft followed by a stable JSON view for host translation. Hosts advertising v1 alone receive UTF-8 captions. Translation is overlay-only.
 
 The Windows collector observes foreground glyph drawing through the regular and clipped PSP sceFont APIs. Within each frame it orders glyphs by baseline and horizontal position on the most populated surface. After the first font draw this channel takes priority for the session. Games using bitmap fonts, private renderers or prebuilt texture atlases may produce no readable dialogue. A glyph cache can expose only its population order. Menus may also appear.
 

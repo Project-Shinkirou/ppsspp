@@ -2,6 +2,8 @@
 // The standard libretro frontend owns scheduling and presentation.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <shinki_emu.h>
+static_assert(ShinkiEmuCORE_LAYOUT == 0x53484b4900040002ULL, "CoreKit v4 layout 2 required");
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
