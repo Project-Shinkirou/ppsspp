@@ -46,7 +46,7 @@ jobs:
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $release = @(Get-ChildItem psp/shinki/out/branch-master-* -Directory)
+          $release = @(Get-ChildItem psp/shinki/out/*/receipt.json -File | ForEach-Object { $_.Directory })
           if ($release.Count -ne 1) { throw "Expected one release" }
           Copy-Item -Recurse -LiteralPath $release[0].FullName -Destination staged
       - if: runner.os == 'Linux'

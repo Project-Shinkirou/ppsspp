@@ -1,10 +1,10 @@
 {
-  "adapter_branch": "abi-v4-named/layout2",
-  "release_sequence": 3,
+  "adapter_branch": "integration/upstream-20261223",
+  "release_sequence": 4,
   "upstream_identity": {
     "repo": "https://github.com/hrydgard/ppsspp",
-    "ref_kind": "branch",
-    "ref_name": "master",
-    "commit": "cff8ff8fc30f6402ce731dc8cd92848865925974"
+    "ref_kind": "tag",
+    "ref_name": "v2.0.2",
+    "commit": "facf1f401c5fe1cf56c66463352c80ec1f2f7419"
   }
 }
