@@ -53,7 +53,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Project-Shinkirou/ShinkiEMU
-          ref: 1fd17f01b4a8178951748539a0d6677017a47f16
+          ref: 2ce557467e9b357a4779220a84ad336e5cd7fa17
           path: Manager
           persist-credentials: false
       - name: Build and stage Emscripten

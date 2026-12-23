@@ -14,7 +14,7 @@ The common bridge maps Q and E to the two shoulder buttons. F/H and T/G drive th
 
 ## Browser preview
 
-Run `python shinki/web_build.py` under Emscripten 6.0.6, with CoreKit beside the checkout or SHINKI_COREKIT_ROOT set. Use a clean recursive checkout. The Manager Web packager takes shinki/web.json and shinki/out/web. The browser needs cross-origin isolation, SharedArrayBuffer and module workers from blob URLs. A normal static host without COOP and COEP cannot run this build.
+Run `python shinki/web_build.py` under Emscripten 6.0.6, with CoreKit beside the checkout or SHINKI_COREKIT_ROOT set. Use a clean recursive checkout. The Manager Web packager takes shinki/web.json and shinki/out/web. The browser needs cross-origin isolation, SharedArrayBuffer and module workers from blob URLs. Manager 0.7.0 candidate 2ce557467e9b357a4779220a84ad336e5cd7fa17 supplies isolation through a scoped service worker on static hosts. Register this Web asset only as browser-portable-v1 with requiresSharedMemory enabled. Manager 0.6.3 cannot host it.
 
 The libretro port uses the PSP interpreter, a bounded pthread pool and software rendering. It does not link FFmpeg. Movies, large disc images, full speed and commercial compatibility remain unverified. Content is copied into the in-memory filesystem. The memory stick and loose homebrew .sav files are flushed on normal close. Use one title per directory. The release targets under evaluation are Windows x64 and wasm32-unknown-emscripten.
 
