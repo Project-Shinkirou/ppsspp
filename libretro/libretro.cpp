@@ -1318,7 +1318,12 @@ void retro_init(void)
 
    g_VFS.Register("", new DirectoryReader(retro_base_dir));
 
+   #if defined(__EMSCRIPTEN__) && defined(SHINKI_WASM)
+   // The browser host owns a bounded worker pool. Limit PPSSPP's task threads.
+   g_threadManager.Init(2, 1);
+#else
    g_threadManager.Init(cpu_info.num_cores, cpu_info.logical_cpu_count);
+#endif
 
    init_output_audio_buffer(2048);
 }

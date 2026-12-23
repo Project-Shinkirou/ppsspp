@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
-#include <windows.h>
+#include "encoding.hpp"
 #include <algorithm>
 #include <cstring>
 #include <string>
@@ -21,9 +21,8 @@ class MirroredText {
     std::string last;
 
     static std::string decode(const Byte *p, size_t n) {
-        wchar_t w[limit];
-        int count = MultiByteToWideChar(932, MB_ERR_INVALID_CHARS,
-            reinterpret_cast<const char *>(p), int(n), w, limit);
+        char16_t w[limit];
+        int count = shinki_retro_decode(true, p, n, w, limit);
         int kana = 0;
         for (int i = 0; i < count; ++i) {
             const auto c = w[i];
@@ -35,8 +34,7 @@ class MirroredText {
         }
         if (kana < 2) return {};
         char out[limit * 3];
-        int len = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, w, count,
-                                      out, sizeof(out), nullptr, nullptr);
+        int len = shinki_retro_utf8(w, count, out, sizeof(out));
         return std::string(out, len);
     }
 

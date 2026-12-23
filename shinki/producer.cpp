@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The standard libretro frontend owns scheduling and presentation.
 #define WIN32_LEAN_AND_MEAN
+#ifdef _WIN32
 #include <windows.h>
+#elif !defined(__EMSCRIPTEN__)
+#include <dlfcn.h>
+#endif
 #include <shinki_emu.h>
 static_assert(ShinkiEmuCORE_LAYOUT == 0x53484b4900040002ULL, "CoreKit v4 layout 2 required");
+
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
@@ -34,12 +39,18 @@ void shinkiFontGlyph(unsigned code, unsigned surface, int x, int y) {
 namespace {
 namespace fs = std::filesystem;
 const retro_variable defaults[] = {
+#if defined(__APPLE__) || defined(__EMSCRIPTEN__) || defined(__OHOS__)
+    {"ppsspp_cpu_core", "Interpreter"},
+#endif
     {"ppsspp_backend", "none"},
     {"ppsspp_software_rendering", "enabled"},
     {nullptr, nullptr},
 };
 
 fs::path module_directory() {
+#if defined(__EMSCRIPTEN__)
+    return "/";
+#elif defined(_WIN32)
     HMODULE module = nullptr;
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
                             GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
@@ -49,6 +60,12 @@ fs::path module_directory() {
     auto n = GetModuleFileNameW(module, buffer, 32768);
     if (!n || n == 32768) return {};
     return fs::path(buffer).parent_path();
+#else
+    Dl_info info{};
+    if (!dladdr(static_cast<const void *>(&defaults), &info) || !info.dli_fname)
+        return {};
+    return fs::u8path(info.dli_fname).parent_path();
+#endif
 }
 
 bool resolve(const std::string &root, RetroGame *game, bool prepare) {
@@ -112,4 +129,4 @@ void flushHook() {
 } // namespace
 
 const RetroProducer producer = {"psp", "ppsspp", "PPSSPP", "Sony PSP",
-    "psp-umd", resolve, installHook, flushHook, "2.0.1-shinki-2", defaults, false};
+    "psp-umd", resolve, installHook, flushHook, "2.0.1-shinki-3", defaults, false};

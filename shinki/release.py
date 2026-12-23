@@ -1,21 +1,20 @@
 """Package a freshly built Windows core for the reviewed fork catalog."""
 from pathlib import Path
-import sys,json,hashlib,zipfile
+import os,sys,json,hashlib,zipfile
 root=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(root.parent/"CoreKit/tools/core-ci"))
+sys.path.insert(0,str(Path(os.environ.get("SHINKI_COREKIT_ROOT",root.parent/"CoreKit"))/"tools/core-ci"))
 from stage_core import git, fork_version, tracked_runtime, check_image, ABI
 from verify_core_asset import verify_standalone
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
-def release(plugin, upstream, branch, revision, sequence, dll):
+def release(plugin, dll):
     target="x86_64-pc-windows-msvc"
     repo="https://github.com/Project-Shinkirou/"+plugin
     commit=git(root,"rev-parse","HEAD")
-    version,identity=fork_version(repo,commit,dict(adapter_branch="codex/psp-hle-strings",
-        release_sequence=sequence,upstream_identity=dict(repo="https://github.com/"+upstream,
-        ref_kind="branch",ref_name=branch,commit=revision)))
+    attribution=json.loads(git(root,"show",commit+":.shinki/attribution.json"))
+    version,identity=fork_version(repo,commit,attribution)
     runtime=tracked_runtime(root,commit,target)
     out=root/"shinki/out"
     with zipfile.ZipFile(out/(plugin.lower()+"-windows.zip")) as z:
@@ -34,7 +33,7 @@ def release(plugin, upstream, branch, revision, sequence, dll):
                 continue
             if name.startswith("LICENSES/"):
                 name="licenses/"+name[9:]
-            elif name!=local["library"] and not name.startswith("system/"):
+            elif name!=local["library"] and not name.startswith(("system/","licenses/")):
                 name="licenses/"+name
             if name=="licenses/全体説明.txt":
                 name="licenses/overview-ja.txt"
@@ -59,4 +58,4 @@ def release(plugin, upstream, branch, revision, sequence, dll):
     (dest/"receipt.json").write_text(json.dumps(receipt),encoding="utf8")
     verify_standalone(dest,plugin,target)
     print(path)
-release("ppsspp","hrydgard/ppsspp","master","679e3400feaf937c77f2c831a3267e81f3a117c4",2,"libretro/shinki_emu_ppsspp.dll")
+release("ppsspp","libretro/shinki_emu_ppsspp.dll")

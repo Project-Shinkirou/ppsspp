@@ -115,6 +115,9 @@ void MemArena::ReleaseSpace() {
 		reserved_mem = nullptr;
 		reserved_size = 0;
 	}
+#elif defined(__EMSCRIPTEN__)
+	std::free(reserved_mem);
+	reserved_mem = nullptr;
 #endif
 }
 
@@ -173,6 +176,10 @@ u8* MemArena::Find4GBBase() {
 		// This has been known to fail lately though, see issue #12249.
 		return hardcoded_ptr;
 	}
+#elif defined(NO_MMAP) && defined(__EMSCRIPTEN__)
+	// The default PSP Slim maps 64 MiB starting at 0x08000000.
+	reserved_mem = std::calloc(1, 0x0C000000);
+	return static_cast<u8 *>(reserved_mem);
 #elif defined(NO_MMAP)
     void* base = std::malloc(0x0A000000);
     return static_cast<u8*>(base);
