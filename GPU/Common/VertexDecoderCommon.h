@@ -483,6 +483,7 @@ private:
 // No vertex decoder JIT for this architecture.
 class VertexDecoderJitCache {
 public:
+	int GetSpaceLeft() const { return 0; }
 	JittedVertexDecoder Compile(const VertexDecoder &dec, int32_t *jittedSize) {
 		return nullptr;
 	}

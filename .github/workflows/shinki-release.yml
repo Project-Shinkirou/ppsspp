@@ -1,0 +1,90 @@
+name: PPSSPP CoreKit release
+on:
+  push:
+    tags: ['2.0.1-shinki-3']
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.repository == 'Project-Shinkirou/ppsspp' && github.event.created && !github.event.deleted
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+          - os: ubuntu-24.04
+            target: wasm32-unknown-emscripten
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: psp
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Project-Shinkirou/ShinkiEMU-CoreKit
+          ref: c727bf162d479431254d859184dfad5d27778a6a
+          path: CoreKit
+          persist-credentials: false
+      - name: Fetch pinned engine dependencies
+        shell: bash
+        working-directory: psp
+        run: |
+          git submodule update --init --jobs 2 -- libretro/libretro-common ext/armips ext/glslang ext/SPIRV-Cross ext/rapidjson ext/miniupnp ext/zstd ext/cpu_features ext/rcheevos ext/libchdr ext/libadrenotools ext/OpenXR-SDK ext/lua ext/freetype ext/nanosvg ext/aemu_postoffice
+      - name: Build Windows DLL with MSVC
+        if: runner.os == 'Windows'
+        shell: cmd
+        working-directory: psp/libretro
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          set MSYS2_PATH_TYPE=inherit
+          C:\msys64\usr\bin\bash.exe -c "export PATH=/usr/bin:$PATH; set -e; cd ../..; curl -fsSL https://repo.msys2.org/msys/x86_64/make-4.4.1-2-x86_64.pkg.tar.zst -o make.zst; echo '2408af61717dae87b00c855b132769a125c708907fc94a46bb16dae076113e5c  make.zst' | sha256sum -c -; tar -xf make.zst usr/bin/make.exe; cd psp/libretro; ../../usr/bin/make.exe -f Makefile -f ../shinki/adapter.mk platform=windows_msvc2019_desktop_x64 TARGET=shinki_emu_ppsspp.dll -j2" || exit /b 1
+          python -B ../shinki/pack.py || exit /b 1
+          python -B ../shinki/release.py || exit /b 1
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $release = @(Get-ChildItem psp/shinki/out/branch-master-* -Directory)
+          if ($release.Count -ne 1) { throw "Expected one release" }
+          Copy-Item -Recurse -LiteralPath $release[0].FullName -Destination staged
+      - if: runner.os == 'Linux'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Project-Shinkirou/ShinkiEMU
+          ref: 2ce557467e9b357a4779220a84ad336e5cd7fa17
+          path: Manager
+          persist-credentials: false
+      - name: Build and stage Emscripten
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -eo pipefail
+          git init -q emsdk
+          git -C emsdk fetch --depth=1 https://github.com/emscripten-core/emsdk.git 9981799f744be74ac67b1c1813ff172f63be0630
+          git -C emsdk checkout --detach FETCH_HEAD
+          emsdk/emsdk install 6.0.6
+          emsdk/emsdk activate 6.0.6
+          source emsdk/emsdk_env.sh
+          python3 -B psp/shinki/web_build.py
+          mkdir feed
+          PYTHONPATH=Manager/Platforms/Web python3 -B -c 'from pathlib import Path as P; import web; web.package_core(P("psp"),P("psp/shinki/web.json"),P("psp/shinki/out/web"),P("feed"),"http://127.0.0.1/")'
+          python3 -B CoreKit/tools/core-ci/stage_web.py --source psp --repo "https://github.com/$GITHUB_REPOSITORY" --commit "$(git -C psp rev-parse HEAD)" --plugin ppsspp --target wasm32-unknown-emscripten --attribution .shinki/attribution.json --bundle feed/v2/ppsspp-web.zip --output staged
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: standalone-ppsspp-${{ matrix.target }}
+          path: staged/
+          if-no-files-found: error
+  publish:
+    needs: build
+    permissions:
+      contents: write
+      actions: read
+    uses: Project-Shinkirou/ShinkiEMU-CoreKit/.github/workflows/core-publish.yml@c727bf162d479431254d859184dfad5d27778a6a
+    with:
+      corekit-rev: c727bf162d479431254d859184dfad5d27778a6a
+      plugin-id: ppsspp
+      targets: '["x86_64-pc-windows-msvc","wasm32-unknown-emscripten"]'
+      attribution: .shinki/attribution.json
+      artifact-pattern: standalone-ppsspp-*

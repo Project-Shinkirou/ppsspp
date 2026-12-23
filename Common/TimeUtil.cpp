@@ -15,6 +15,12 @@
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>
+#ifdef SHINKI_WASM
+#include <emscripten/threading.h>
+#define SHINKI_EMSCRIPTEN_SLEEP emscripten_thread_sleep
+#else
+#define SHINKI_EMSCRIPTEN_SLEEP emscripten_sleep
+#endif
 #endif // __EMSCRIPTEN__
 
 #ifdef _WIN32
@@ -301,7 +307,7 @@ void sleep_ms(int ms, const char *reason) {
 #elif PPSSPP_PLATFORM(SWITCH)
 	svcSleepThread(ms * 1000000);
 #elif defined(__EMSCRIPTEN__)
-	emscripten_sleep(ms);
+	SHINKI_EMSCRIPTEN_SLEEP(ms);
 #else
 	usleep(ms * 1000);
 #endif
@@ -321,7 +327,7 @@ void sleep_us(int us, const char *reason) {
 #elif defined(HAVE_LIBNX)
 	svcSleepThread(us * 1000);
 #elif defined(__EMSCRIPTEN__)
-	emscripten_sleep(us / 1000);
+	SHINKI_EMSCRIPTEN_SLEEP(us / 1000);
 #else
 	usleep(us);
 #endif
@@ -381,7 +387,7 @@ void sleep_precise(double seconds, const char *reason) {
 #elif defined(HAVE_LIBNX)
 	svcSleepThread((int64_t)(seconds * 1000000000.0));
 #elif defined(__EMSCRIPTEN__)
-	emscripten_sleep(seconds * 1000.0);
+	SHINKI_EMSCRIPTEN_SLEEP(seconds * 1000.0);
 #else
 	usleep(seconds * 1000000.0);
 #endif
@@ -410,7 +416,7 @@ void sleep_approx(double seconds, const char *reason) {
 #elif defined(HAVE_LIBNX)
 	svcSleepThread((int64_t)(seconds * 1000000000.0));
 #elif defined(__EMSCRIPTEN__)
-	emscripten_sleep(seconds * 1000.0);
+	SHINKI_EMSCRIPTEN_SLEEP(seconds * 1000.0);
 #else
 	usleep(seconds * 1000000.0);
 #endif

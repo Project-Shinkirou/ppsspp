@@ -15,6 +15,9 @@
 // Official git repository and contact information can be found at
 // https://github.com/hrydgard/ppsspp and http://www.ppsspp.org/.
 
+#ifdef SHINKI_STRING_CAPTURE
+#include "shinki/hle_observer.hpp"
+#endif
 #include <algorithm>
 #include <list>
 #include <map>
@@ -884,6 +887,9 @@ static u32 sysclib_strcat(u32 dst, u32 src) {
 			return hleLogError(Log::sceKernel, dst, "result doesn't fit at %08x", dst);
 		}
 		memcpy(dstp + dstLen, srcp, size - dstLen);
+#ifdef SHINKI_STRING_CAPTURE
+		shinkiObserve(dst, ShinkiEncoding::Auto);
+#endif
 	}
 	return hleLogVerbose(Log::sceKernel, dst);
 }
@@ -907,6 +913,9 @@ static u32 sysclib_strcpy(u32 dst, u32 src) {
 			return hleLogError(Log::sceKernel, dst, "string doesn't fit at %08x", dst);
 		}
 		memcpy(Memory::GetPointerWriteUnchecked(dst), srcp, size);
+#ifdef SHINKI_STRING_CAPTURE
+		shinkiObserve(dst, ShinkiEncoding::Auto);
+#endif
 	}
 	return hleLogVerbose(Log::sceKernel, dst);
 }
@@ -914,6 +923,9 @@ static u32 sysclib_strcpy(u32 dst, u32 src) {
 static u32 sysclib_strlen(u32 src) {
 	if (Memory::IsValidNullTerminatedString(src)) {  // TODO: This computes the length, could reuse it maybe.
 		const u32 retval = (u32)strlen(Memory::GetCharPointerUnchecked(src));
+#ifdef SHINKI_STRING_CAPTURE
+		shinkiObserve(src, ShinkiEncoding::Auto);
+#endif
 		return hleLogVerbose(Log::sceKernel, retval);
 	} else {
 		// What to do? Crash, probably.
