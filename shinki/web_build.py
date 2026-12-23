@@ -19,6 +19,7 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(["em++","-O2","-std=c++17","-I"+str(kit/"Source/FamilyApi/shinki-emu-abi/include"),
                     "-I"+str(bridge),"-I"+str(src/"libretro/libretro-common/include"),
                     bridge/"bridge.cpp",src/"shinki/producer.cpp",src/"libretro/psp.a",
+                    src/"ext/ffmpeg/libffmpeg.a",
                     bridge/"browser.cpp",src/"shinki/wasm_threads.cpp",
                     "-pthread","-sPTHREAD_POOL_SIZE=16","-sDEFAULT_PTHREAD_STACK_SIZE=8388608","-fexceptions","--no-entry",
                     "-sALLOW_MEMORY_GROWTH=1","-sINITIAL_MEMORY=536870912",

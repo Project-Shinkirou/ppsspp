@@ -1,6 +1,6 @@
 # PPSSPP software output on ShinkiEMU
 
-Windows x64 package 2.0.1-shinki-3 uses upstream snapshot cff8ff8fc30f6402ce731dc8cd92848865925974 after the 2.0.1 release and CoreKit c727bf162d479431254d859184dfad5d27778a6a. Use an ABI v4 Manager with PSP recognition. Manager 0.5.0 is incompatible. Use one game per folder. A disc directory must contain PSP_GAME/SYSDIR/EBOOT.BIN. Keep the entire directory when moving saves.
+Integration build 2.0.2-shinki-dev uses upstream v2.0.2 (facf1f401c5fe1cf56c66463352c80ec1f2f7419) and CoreKit c727bf162d479431254d859184dfad5d27778a6a. Use an ABI v4 Manager with PSP recognition. Manager 0.5.0 is incompatible. Use one game per folder. A disc directory must contain PSP_GAME/SYSDIR/EBOOT.BIN. Keep the entire directory when moving saves.
 
 The adapter adds a CoreKit producer to the normal libretro build. Keep this checkout next to CoreKit. Initialize the libretro and engine submodules following the upstream build instructions. In the MSYS2 shell from libretro/ run
 
@@ -16,7 +16,7 @@ The common bridge maps Q and E to the two shoulder buttons. F/H and T/G drive th
 
 Run `python shinki/web_build.py` under Emscripten 6.0.6, with CoreKit beside the checkout or SHINKI_COREKIT_ROOT set. Use a clean recursive checkout. The Manager Web packager takes shinki/web.json and shinki/out/web. The browser needs cross-origin isolation, SharedArrayBuffer and module workers from blob URLs. Manager 0.7.0 candidate 2ce557467e9b357a4779220a84ad336e5cd7fa17 supplies isolation through a scoped service worker on static hosts. Register this Web asset only as browser-portable-v1 with requiresSharedMemory enabled. Manager 0.6.3 cannot host it.
 
-The libretro port uses the PSP interpreter, a bounded pthread pool and software rendering. It does not link FFmpeg. Movies, large disc images, full speed and commercial compatibility remain unverified. Content is copied into the in-memory filesystem. The memory stick and loose homebrew .sav files are flushed on normal close. Use one title per directory. The release targets under evaluation are Windows x64 and wasm32-unknown-emscripten.
+The libretro port uses the PSP interpreter, a bounded pthread pool and software rendering. Both builds link the upstream bundled FFmpeg libraries. Movies, large disc images, full speed and commercial compatibility remain unverified. Content is copied into the in-memory filesystem. The memory stick and loose homebrew .sav files are flushed on normal close. Use one title per directory. The release targets under evaluation are Windows x64 and wasm32-unknown-emscripten.
 
 After packaging the Windows DLL, run `python shinki/release.py` to validate the fork identity, descriptor, licenses and file hashes.
 

@@ -17,4 +17,4 @@ for raw in subprocess.check_output(["git", "ls-files", "-z", "assets"], cwd=root
     if path.is_file() and not path.is_symlink():
         files["system/PPSSPP/" + path.relative_to(root / "assets").as_posix()] = path.read_bytes()
 package(root, root/"libretro/shinki_emu_ppsspp.dll", root/"shinki/out/ppsspp-windows.zip",
-        plugin="ppsspp", family="psp", name="PPSSPP", version="2.0.1-shinki-3", files=files)
+        plugin="ppsspp", family="psp", name="PPSSPP", version="2.0.2-shinki-dev", files=files)
