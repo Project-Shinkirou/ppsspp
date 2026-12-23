@@ -19,9 +19,11 @@ replace_once("  HWAVEOUT audio = nullptr;", """  HWAVEOUT audio = nullptr;
   int nullPeak = 0;""")
 replace_once("  static const B format = lit(producer.format);", """  static const B format = lit(producer.format);
   static const B devices[] = {lit("native"), lit("nullaudiodevice")};
+  static const B labels[] = {lit("Native"), lit("Null audio device")};
   static const ShinkiEmuConfigField device = {
       lit("headless_audio_device"), lit("Headless audio device"), lit("Audio"),
-      {ShinkiEmuVALUE_ENUM, 0, 0, 0, devices[0]}, 0, 0, 0, 0, 0, 0, devices, 2};""")
+      {ShinkiEmuVALUE_ENUM, 0, 0, 0, devices[0]}, 0, 0, 0, 0, 0,
+      ShinkiEmuCONFIG_FLAG_ADVANCED, devices, 2, lit("Audio endpoint for headless tests"), labels};""")
 replace_once("        nullptr,\n        0,\n        lit(producer.name)", "        &device,\n        1,\n        lit(producer.name)")
 replace_once("  Session *empty = nullptr;", """  if (r->configuration_count > 1 || (r->configuration_count && (!r->configuration ||
       reinterpret_cast<uintptr_t>(r->configuration) % alignof(ShinkiEmuConfigEntry))))
