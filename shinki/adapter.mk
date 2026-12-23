@@ -9,8 +9,9 @@ SHINKI_OBJECTS := $(filter-out shinki_bridge.o shinki_producer.o,$(SHINKI_OBJECT
 endif
 OBJECTS += $(SHINKI_OBJECTS)
 $(TARGET): $(SHINKI_OBJECTS)
-shinki_bridge.o: $(BRIDGE)/bridge.cpp $(BRIDGE)/bridge.hpp $(BRIDGE)/vfs.hpp $(BRIDGE)/caption_snapshot.hpp $(KIT)/FamilyApi/shinki-emu-abi/include/shinki_emu.h
-	$(CXX) $(CXXFLAGS) $(SHINKI_FLAGS) -c $(OBJOUT)$@ $<
+shinki_bridge.o: ../shinki/native_bridge.py $(BRIDGE)/bridge.cpp $(BRIDGE)/bridge.hpp $(BRIDGE)/vfs.hpp $(BRIDGE)/caption_snapshot.hpp $(KIT)/FamilyApi/shinki-emu-abi/include/shinki_emu.h
+	python -B $< $(BRIDGE)/bridge.cpp ../shinki/out/shinki_native.cpp
+	$(CXX) $(CXXFLAGS) $(SHINKI_FLAGS) -c $(OBJOUT)$@ ../shinki/out/shinki_native.cpp
 shinki_%.o: ../Core/HLE/%.cpp ../shinki/hle_observer.hpp
 	$(CXX) $(CXXFLAGS) -DSHINKI_STRING_CAPTURE -c $(OBJOUT)$@ $<
 shinki_font.o: ../Core/HLE/sceFont.cpp
