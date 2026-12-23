@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory() as tmp:
     src = Path(tmp)/"src"
     shutil.copytree(root,src,ignore=shutil.ignore_patterns(".git","out","*.o","*.obj","*.a","*.lib","*.dll","*.pdb"))
     subprocess.run(["make","-j"+os.getenv("JOBS","2"),"-f","Makefile","-f","../shinki/adapter.mk",
-                    "SHINKI_ENGINE_ONLY=1","platform=emscripten","TARGET_ARCH=wasm32",
+                    "GIT_VERSION="+subprocess.check_output(["git","rev-parse","--short","HEAD"],cwd=root,text=True).strip(),"SHINKI_ENGINE_ONLY=1","platform=emscripten","TARGET_ARCH=wasm32",
                     "WITH_DYNAREC=0","TARGET=psp.a","CC=emcc","CXX=em++","AR=emar",
                     "PLATCFLAGS=-DSHINKI_WASM -DNO_MMAP -fexceptions -pthread -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types"],
                    cwd=src/"libretro",check=True)
