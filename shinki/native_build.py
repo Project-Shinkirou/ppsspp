@@ -10,8 +10,9 @@ def engine(build, src, args):
     libraries = ["-lz"]
     if build.apple:
         platform = "ios-arm64" if build.ios else "osx"
-        args += ["IOSSDK="+build.sdk,"PLATCFLAGS=-DHAVE_POSIX_MEMALIGN","CPUFLAGS="]
-        libraries += ["-framework","OpenGLES" if build.ios else "OpenGL",
+        args += ["IOSSDK="+build.sdk,"CPUFLAGS=", "MINVERSION=", "AS=clang "+" ".join(build.flags),
+                 "FFMPEG_CFLAGS_LAST=-w"]
+        libraries += ["-framework","CoreVideo", "-framework","QuartzCore", "-framework","OpenGLES" if build.ios else "OpenGL",
                       "-framework","CoreFoundation","-framework","CoreServices" if not build.ios else "UIKit"]
     elif build.android or build.ohos:
         platform = "android" if build.android else "unix"
@@ -32,6 +33,10 @@ def engine(build, src, args):
         obj=src/"huf.o"
         run([build.cc,*build.flags,"-c",src/"ext/zstd/lib/decompress/huf_decompress_amd64.S","-o",obj])
         objects.append(obj)
+    codec = Path(os.environ["OUT_DIR"]) / "codec"
+    run(["cargo", "build", "--locked", "--release", "--target", build.target,
+         "--target-dir", codec, "--manifest-path", root/"shinki/codec/Cargo.toml"])
+    objects.append(codec/build.target/"release/libshinki_psp_codec.a")
     return objects,libraries
 
 if __name__ == "__main__":
@@ -44,5 +49,7 @@ if __name__ == "__main__":
         for path in subprocess.check_output(["git","ls-files","-z","assets"], cwd=root).decode().split("\0"):
             if path and (root/path).is_file() and not (root/path).is_symlink():
                 files["system/PPSSPP/"+path.removeprefix("assets/")] = (root/path).read_bytes()
+        for path in (root/"shinki/codec/notices").glob("*"):
+            files["codec/"+path.name] = path.read_bytes()
         return files
-    build.package(library, tracked_assets())
+    build.report(library, tracked_assets())
