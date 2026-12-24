@@ -4,6 +4,11 @@ RUST_TARGET ?= x86_64-pc-windows-msvc
 RUST_OUT ?= $(KIT)/../target
 BRIDGE := $(KIT)/SDK/shinki-emu-libretro
 SHINKI_FLAGS := -DNOMINMAX -I$(KIT)/FamilyApi/shinki-emu-abi/include -I$(BRIDGE)
+# This .S is listed in SOURCES_C by upstream. The native recipe assembles
+# it separately, so it must not be added as source text to a Mach-O archive.
+ifeq ($(PLATFORM_EXT),darwin)
+OBJECTS := $(filter-out %/huf_decompress_amd64.S,$(OBJECTS))
+endif
 OBJECTS := $(filter-out %/HLE.o %/sceFont.o %/sceCcc.o %/sceKernelInterrupt.o,$(OBJECTS))
 SHINKI_OBJECTS := shinki_HLE.o shinki_sceCcc.o shinki_sceKernelInterrupt.o shinki_font.o shinki_bridge.o shinki_producer.o
 ifeq ($(SHINKI_ENGINE_ONLY),1)

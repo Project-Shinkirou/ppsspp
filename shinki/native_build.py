@@ -9,7 +9,9 @@ def engine(build, src, args):
     platform = "unix"
     libraries = ["-lz"]
     if build.apple:
-        platform = "ios-arm64" if build.ios else "osx"
+        # The upstream arm64 substring test precedes the iOS platform test.
+        # CC/CXX and TARGET_ARCH already select the device architecture.
+        platform = "ios" if build.ios else "osx"
         args += ["IOSSDK="+build.sdk,"CPUFLAGS=", "MINVERSION=", "AS=clang "+" ".join(build.flags),
                  "FFMPEG_CFLAGS_LAST=-w"]
         libraries += ["-framework","CoreVideo", "-framework","QuartzCore", "-framework","OpenGLES" if build.ios else "OpenGL",
