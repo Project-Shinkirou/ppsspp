@@ -97,8 +97,8 @@ bool resolve(const std::string &root, RetroGame *game, bool prepare) {
     auto base = module_directory();
     if (base.empty()) return false;
     auto system = base / "system";
-#if defined(__APPLE__)
     if (!fs::exists(system)) system = base / "Resources" / "system";
+#if defined(__APPLE__)
     if (!fs::exists(system)) system = base.parent_path().parent_path() / "cores" / "ppsspp" / "Resources" / "system";
 #endif
     if (!fs::is_regular_file(system / "PPSSPP" / "compat.ini")) return false;

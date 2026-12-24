@@ -14,7 +14,14 @@ export function open(module,query,host) {
     if(host.readAt(i,0,bytes)!==bytes.length)throw Error('Short read');
     mount(name,bytes);
   });
-  for(const [name, bytes] of host.saves)if(name.startsWith('.shinki/ppsspp/'))mount(name,bytes);
+  // Loose PBP homebrew can save alongside its executable on host0:.
+  const sidecars='.shinki/ppsspp/host0/';
+  const isSave=name=>/^[^/\\]+\.sav$/i.test(name);
+  for(const [name, bytes] of host.saves) {
+    if(name.startsWith(sidecars) && isSave(name.slice(sidecars.length)))
+      mount(name.slice(sidecars.length),bytes);
+    else if(name.startsWith('.shinki/ppsspp/'))mount(name,bytes);
+  }
   function flush() {
     const base='/game/.shinki/ppsspp/';
     function collect(dir) {
@@ -31,6 +38,12 @@ export function open(module,query,host) {
       }
     }
     collect('');
+    for(const name of fs.readdir('/game')) {
+      if(!isSave(name) || !fs.isFile(fs.lstat('/game/'+name).mode))continue;
+      const key=sidecars+name, bytes=fs.readFile('/game/'+name);
+      const prior=host.saves.find(([p])=>p===key)?.[1];
+      if(!prior||prior.length!==bytes.length||bytes.some((v,i)=>v!==prior[i]))host.write(key,bytes);
+    }
   }
   return module.openSession(host,{flush});
 }
