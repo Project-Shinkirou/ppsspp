@@ -1,3 +1,6 @@
+#ifndef SHINKI_VERSION
+#define SHINKI_VERSION "0.1.0-local.native"
+#endif
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The standard libretro frontend owns scheduling and presentation.
 #define WIN32_LEAN_AND_MEAN
@@ -6,6 +9,9 @@
 #elif !defined(__EMSCRIPTEN__)
 #include <dlfcn.h>
 #endif
+#include <shinki_emu.h>
+static_assert(ShinkiEmuCORE_LAYOUT == 0x53484b4900040002ULL, "CoreKit v4 layout 2 required");
+
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
@@ -126,4 +132,4 @@ void flushHook() {
 } // namespace
 
 const RetroProducer producer = {"psp", "ppsspp", "PPSSPP", "Sony PSP",
-    "psp-umd", resolve, installHook, flushHook, "2.0.1-shinki-2", defaults, false};
+    "psp-umd", resolve, installHook, flushHook, SHINKI_VERSION, defaults, false};

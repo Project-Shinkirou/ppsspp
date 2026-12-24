@@ -1,0 +1,10 @@
+{
+  "adapter_branch": "shinki/native-layout2",
+  "release_sequence": 4,
+  "upstream_identity": {
+    "repo": "https://github.com/hrydgard/ppsspp",
+    "ref_kind": "branch",
+    "ref_name": "master",
+    "commit": "679e3400feaf937c77f2c831a3267e81f3a117c4"
+  }
+}
