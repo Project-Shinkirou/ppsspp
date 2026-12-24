@@ -19,7 +19,7 @@ jobs:
     uses: Project-Shinkirou/ShinkiEMU-CoreKit/.github/workflows/core-ci.yml@707a18d04ccf2dadd1c28b9e2a7ea82fab060bdd
     with:
       corekit-rev: 707a18d04ccf2dadd1c28b9e2a7ea82fab060bdd
-      runner: macos-26
+      runner: macos-26-intel
       plugin-id: ppsspp
       producer: shinki-ppsspp-producer
       target: ${{ matrix.target }}
