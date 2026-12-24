@@ -34,3 +34,9 @@ OBJECTS := $(filter-out %/hwcaps.o,$(OBJECTS))
 ../ext/aemu_postoffice/server_cpp/native_socket_linux.o: CXXFLAGS += -D__linux__
 ../ext/aemu_postoffice/client/sock_impl_linux.o: CFLAGS += -D__linux__
 endif
+
+# Select Lua's built-in no-shell implementation only for the iOS OS library.
+# Defining LUA_USE_IOS globally would also enable POSIX popen in liolib.
+ifeq ($(platform),ios)
+../ext/lua/loslib.o: CFLAGS += -DLUA_USE_IOS
+endif
