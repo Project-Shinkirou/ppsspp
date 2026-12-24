@@ -12,7 +12,8 @@ def engine(build, src, args):
         # The upstream arm64 substring test precedes the iOS platform test.
         # CC/CXX and TARGET_ARCH already select the device architecture.
         platform = "ios" if build.ios else "osx"
-        args += ["IOSSDK="+build.sdk,"CPUFLAGS=", "MINVERSION=", "AS=clang "+" ".join(build.flags),
+        args += ["IOSSDK="+build.sdk,"CPUFLAGS=-DMOBILE_DEVICE" if build.ios else "CPUFLAGS=",
+                 "MINVERSION=", "AS=clang "+" ".join(build.flags),
                  "FFMPEG_CFLAGS_LAST=-w"]
         libraries += ["-framework","CoreVideo", "-framework","QuartzCore", "-framework","OpenGLES" if build.ios else "OpenGL",
                       "-framework","CoreFoundation","-framework","CoreServices" if not build.ios else "UIKit"]
@@ -24,7 +25,7 @@ def engine(build, src, args):
         libraries += ["-lGLESv2","-lEGL"]
     else:
         libraries += ["-lGL"]
-    run([*args, "-f","Makefile","-f","../shinki/adapter.mk","SHINKI_ENGINE_ONLY=1",
+    run([*args, "-k", "-f","Makefile","-f","../shinki/adapter.mk","SHINKI_ENGINE_ONLY=1",
          "platform="+platform,"TARGET_ARCH="+build.arch], cwd=src/"libretro")
     objects=[src/"libretro/retro.a"]
     if build.android:
