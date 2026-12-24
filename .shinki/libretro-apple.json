@@ -1,6 +1,6 @@
 {
   "plugin_id": "ppsspp",
-  "tag": "2.0.1-shinki-5",
+  "tag": "2.0.1-shinki-6",
   "targets": [
     "aarch64-apple-darwin",
     "x86_64-apple-darwin",
