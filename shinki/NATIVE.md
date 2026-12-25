@@ -1,6 +1,12 @@
 # PPSSPP release candidates
 
-The source branch is [shinki/release](https://github.com/Project-Shinkirou/ppsspp/tree/shinki/release).
+The source branch is [shinki](https://github.com/Project-Shinkirou/ppsspp/tree/shinki).
+Keep the upstream branch `master` and its attribution unchanged. New builds
+record `shinki` in `.shinki/attribution.json`. Historical packages retain
+their original adapter branch and commit. Use CoreKit
+`7741c94ba02f27bfbb0f5521e5a2e9104d79111f` or a reviewed successor that
+recognizes the current adapter branch.
+
 Build on the private 2018wzh/ppsspp Forgejo repository. The default branch
 owns the manual Actions workflow in .forgejo/workflows/platforms.yml.
 
@@ -19,8 +25,9 @@ owns the manual Actions workflow in .forgejo/workflows/platforms.yml.
    the matrix to work around a missing package.
 4. With release approval, tag that same commit and publish the verified
    artifacts with the authenticated maintainer gh environment. Keep the
-   corresponding Forgejo release and GitHub ZIPs byte-identical. Pushing a
-   GitHub tag alone does not build or publish the core.
+   corresponding Forgejo release and GitHub ZIPs byte-identical. The GitHub
+   workflow for `2.0.1-shinki-7` stages candidates only. Publication
+   remains a separate maintainer action.
 
 | Platform | ZIP targets |
 | --- | --- |

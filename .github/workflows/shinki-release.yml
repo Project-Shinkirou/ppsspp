@@ -51,7 +51,7 @@ jobs:
           CORE_PLUGIN: ppsspp
           CORE_TARGET: ${{ matrix.target }}
           CORE_COMMIT: ${{ github.sha }}
-          COREKIT_REV: 62c1ce57a33f63dbd59b1fd3bd6fdc3f0227fd79
+          COREKIT_REV: 7741c94ba02f27bfbb0f5521e5a2e9104d79111f
           SHINKI_RELEASE_TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
