@@ -1,6 +1,6 @@
 # PPSSPP for ShinkiEMU
 
-Based on hrydgard/ppsspp at 679e3400feaf937c77f2c831a3267e81f3a117c4.
+Based on hrydgard/ppsspp at bd0dbffd769487cb201f87c186fc42838a8e013c.
 Use a Manager with PSP recognition and ABI v4 layout 2. See [NATIVE.md](NATIVE.md)
 for the common build and release procedure.
 

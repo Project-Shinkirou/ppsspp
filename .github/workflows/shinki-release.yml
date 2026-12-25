@@ -1,0 +1,71 @@
+name: ppsspp release candidates
+on:
+  push:
+    tags: ['2.0.1-shinki-7']
+permissions:
+  contents: read
+jobs:
+  platform:
+    if: github.repository == 'Project-Shinkirou/ppsspp' && github.event.created && !github.event.deleted
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
+          - { runner: windows-2022, target: x86_64-pc-windows-msvc }
+          - { runner: ubuntu-24.04, target: aarch64-linux-android }
+          - { runner: ubuntu-24.04, target: x86_64-linux-android }
+          - { runner: ubuntu-24.04, target: aarch64-unknown-linux-ohos }
+          - { runner: ubuntu-24.04, target: x86_64-unknown-linux-ohos }
+          - { runner: ubuntu-24.04, target: wasm32-unknown-emscripten }
+          - { runner: macos-15, target: aarch64-apple-darwin }
+          - { runner: macos-15-intel, target: x86_64-apple-darwin }
+          - { runner: macos-15, target: aarch64-apple-ios }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Configure host dependencies
+        shell: bash
+        env:
+          CORE_TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          case "$CORE_TARGET" in
+            *-linux-android)
+              ndk=30.0.16248370
+              if [[ ! -d "$ANDROID_HOME/ndk/$ndk" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk"; fi
+              echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
+              ;;
+            x86_64-unknown-linux-gnu)
+              sudo apt-get update -qq
+              sudo apt-get install -y libgl-dev libx11-dev zlib1g-dev
+              ;;
+          esac
+      - name: Build and verify the pinned producer
+        shell: bash
+        env:
+          CORE_PLUGIN: ppsspp
+          CORE_TARGET: ${{ matrix.target }}
+          CORE_COMMIT: ${{ github.sha }}
+          COREKIT_REV: 62c1ce57a33f63dbd59b1fd3bd6fdc3f0227fd79
+          SHINKI_RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0
+          git init -q corekit
+          git -C corekit remote add origin https://github.com/Project-Shinkirou/ShinkiEMU-CoreKit.git
+          git -C corekit fetch --quiet --no-tags --depth=1 origin "$COREKIT_REV"
+          git -C corekit checkout -q --detach FETCH_HEAD
+          test "$(git -C corekit rev-parse HEAD)" = "$COREKIT_REV"
+          bash corekit/tools/core-ci/forgejo-libretro.sh
+      - name: Retain verified candidate and receipt
+        uses: actions/upload-artifact@v7
+        with:
+          name: candidate-${{ matrix.target }}
+          path: core-artifact/
+          if-no-files-found: error
+          retention-days: 7
