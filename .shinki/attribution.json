@@ -1,10 +1,10 @@
 {
   "adapter_branch": "shinki",
-  "release_sequence": 7,
+  "release_sequence": 8,
   "upstream_identity": {
     "repo": "https://github.com/hrydgard/ppsspp",
     "ref_kind": "branch",
     "ref_name": "master",
-    "commit": "bd0dbffd769487cb201f87c186fc42838a8e013c"
+    "commit": "29f0a23d470b160606fe0c25f0f663baa3b8d226"
   }
 }

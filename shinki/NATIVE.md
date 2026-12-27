@@ -13,7 +13,7 @@ owns the manual Actions workflow in .forgejo/workflows/platforms.yml.
 
 1. Review the upstream revision, attribution and target plan under .shinki.
    Reserve the next unused release sequence. The candidate tag format is
-   `2.0.1-shinki-N`. Pin the reviewed GitHub producer and CoreKit commits
+   `2.0.2-shinki-N`. Pin the reviewed GitHub producer and CoreKit commits
    and the corresponding tag in the Forgejo workflow.
 2. Run platforms.yml on Forgejo. The matrix builds all ten targets with the
    same source and release identity. Each job uploads candidate-<triple>
