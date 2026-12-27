@@ -4,7 +4,7 @@ The source branch is [shinki](https://github.com/Project-Shinkirou/ppsspp/tree/s
 Keep the upstream branch `master` and its attribution unchanged. New builds
 record `shinki` in `.shinki/attribution.json`. Historical packages retain
 their original adapter branch and commit. Use CoreKit
-`3ba9bdbf92c73ce9da0954f90c7561cdd728201b` or a reviewed successor that
+`281c8a936f3ee644a36f08f85b73b94b412b80ce` or a reviewed successor that
 recognizes the current adapter branch and declares `shinki.emu.caption_output`
 from the libretro text callbacks.
 

@@ -15,12 +15,9 @@ def assemble(js, sdk):
     js = change(js, worker, "pthreadURL")
     js += "\nconst pthreadURL=URL.createObjectURL(new Blob([" + json.dumps(js) + "],{type:'text/javascript'}));\n"
     host = (sdk/"shinki-emu-browser/bindings.js").read_text("utf8")
+    # CoreKit exports the imported memory and copies shared frames for ImageData.
     # A pthread can grow memory before the JS runtime refreshes HEAPU8.
-    # Emscripten imports shared memory instead of exporting it.
-    host = change(host, "exports=inst.exports", "exports={...inst.exports,memory:imports.env.memory}")
-    host = change(host, "return {...exports,", "runtime.liveMemory=exports.memory; return {...exports,")
-    host = change(host,"m.HEAPU8.buffer, p, w * h * 4","m.liveMemory.buffer, p >>> 0, w * h * 4")
-    host = change(host,"new ImageData(view, w, h)", "new ImageData(view.slice(), w, h)")
+    host = change(host, "m.HEAPU8.buffer, p >>> 0,", "m.wasmMemory.buffer, p >>> 0,")
     audio = (sdk/"shinki-emu-libretro/bindings.js").read_text("utf8")
-    audio = change(audio,"runtime.HEAPU8.buffer,p,", "runtime.liveMemory.buffer,p>>>0,")
+    audio = change(audio, "runtime.HEAPU8.buffer,p,", "runtime.wasmMemory.buffer,p>>>0,")
     return js + host + "\n" + audio

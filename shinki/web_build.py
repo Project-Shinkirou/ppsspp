@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     "-pthread","-sPTHREAD_POOL_SIZE=16","-sDEFAULT_PTHREAD_STACK_SIZE=8388608","-fexceptions","--no-entry",
                     "-sALLOW_MEMORY_GROWTH=1","-sINITIAL_MEMORY=536870912",
                     "-sSTACK_SIZE=4194304","-sMODULARIZE=1","-sEXPORT_ES6=1","-sEXPORT_NAME=createCore",
-                    "-sEXPORTED_RUNTIME_METHODS=FS,HEAPU8,UTF8ToString","-sEXPORTED_FUNCTIONS=_malloc,_free",
+                    "-sEXPORTED_RUNTIME_METHODS=FS,HEAPU8,UTF8ToString,wasmMemory","-sEXPORTED_FUNCTIONS=_malloc,_free",
                     "-sUSE_ZLIB=1","--embed-file",str(src/"assets")+"@/system/PPSSPP",
                     "-o",out/"core.mjs"],check=True)
     js = assemble((out/"core.mjs").read_text("utf8"), kit/"Source/SDK")
