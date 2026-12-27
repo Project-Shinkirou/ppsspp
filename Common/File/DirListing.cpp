@@ -1,4 +1,7 @@
 #include "ppsspp_config.h"
+#ifdef HAVE_LIBRETRO_VFS
+#include <libretro.h>
+#endif
 
 #if PPSSPP_PLATFORM(WINDOWS)
 #define WIN32_LEAN_AND_MEAN
@@ -66,6 +69,16 @@ constexpr bool SIMULATE_SLOW_IO = false;
 constexpr bool LOG_IO = false;
 
 namespace File {
+
+#ifdef HAVE_LIBRETRO_VFS
+extern const retro_vfs_interface *shinkiDirectoryVFS;
+static bool GrantedPath(const Path &path) {
+	constexpr std::string_view root = "/__shinki_media__";
+	const std::string_view name = path.c_str();
+	return shinkiDirectoryVFS && (name == root ||
+		(name.size() > root.size() && name.substr(0, root.size()) == root && name[root.size()] == '/'));
+}
+#endif
 
 #if PPSSPP_PLATFORM(WINDOWS)
 static uint64_t FiletimeToStatTime(FILETIME ft, int* out_usec) {
@@ -257,6 +270,22 @@ static bool GetNetworkServers(std::string_view prefix, NetListing &listing) {
 #endif
 
 bool GetFileInfo(const Path &path, FileInfo * fileInfo) {
+#ifdef HAVE_LIBRETRO_VFS
+	if (GrantedPath(path)) {
+		int32_t size = 0;
+		const int flags = shinkiDirectoryVFS->stat(path.c_str(), &size);
+		fileInfo->exists = (flags & RETRO_VFS_STAT_IS_VALID) != 0;
+		if (!fileInfo->exists)
+			return false;
+		fileInfo->name = path.GetFilename();
+		fileInfo->fullName = path;
+		fileInfo->isDirectory = (flags & RETRO_VFS_STAT_IS_DIRECTORY) != 0;
+		fileInfo->size = size;
+		fileInfo->isWritable = false;
+		fileInfo->access = fileInfo->isDirectory ? 0555 : 0444;
+		return true;
+	}
+#endif
 	if (LOG_IO) {
 		INFO_LOG(Log::IO, "GetFileInfo %s", path.ToVisualString().c_str());
 	}
@@ -413,6 +442,26 @@ bool GetFilesInDir(const Path &directory, std::vector<FileInfo> *files, const ch
 		sleep_ms(300, "slow-io-sim");
 	}
 
+#ifdef HAVE_LIBRETRO_VFS
+	if (GrantedPath(directory)) {
+		const auto *vfs = shinkiDirectoryVFS;
+		auto *dir = vfs->opendir(directory.c_str(), (flags & GETFILES_GETHIDDEN) != 0);
+		if (!dir)
+			return false;
+		std::vector<FileInfo> list;
+		while ((!cancel || !*cancel) && vfs->readdir(dir)) {
+			FileInfo info;
+			if (GetFileInfo(directory / std::string(vfs->dirent_get_name(dir)), &info))
+				list.push_back(std::move(info));
+		}
+		vfs->closedir(dir);
+		if (cancel && *cancel)
+			return false;
+		*files = ApplyFilter(std::move(list), filter, prefix);
+		std::sort(files->begin(), files->end());
+		return true;
+	}
+#endif
 	if (directory.Type() == PathType::CONTENT_URI) {
 		bool exists = false;
 		// TODO: Move prefix filtering over to the Java side for more speed.

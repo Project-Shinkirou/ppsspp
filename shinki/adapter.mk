@@ -14,7 +14,7 @@ SHINKI_OBJECTS := $(filter-out shinki_bridge.o shinki_producer.o,$(SHINKI_OBJECT
 endif
 OBJECTS += $(SHINKI_OBJECTS)
 $(TARGET): $(SHINKI_OBJECTS)
-shinki_bridge.o: $(BRIDGE)/bridge.cpp $(BRIDGE)/bridge.hpp $(BRIDGE)/vfs.hpp $(BRIDGE)/caption_snapshot.hpp $(KIT)/FamilyApi/shinki-emu-abi/include/shinki_emu.h
+shinki_bridge.o: $(BRIDGE)/bridge.cpp $(BRIDGE)/bridge.hpp $(BRIDGE)/vfs.hpp $(BRIDGE)/media.hpp $(BRIDGE)/tree.hpp $(BRIDGE)/caption_snapshot.hpp $(KIT)/FamilyApi/shinki-emu-abi/include/shinki_emu.h
 	$(CXX) $(CXXFLAGS) $(SHINKI_FLAGS) -c $(OBJOUT)$@ $<
 shinki_%.o: ../Core/HLE/%.cpp ../shinki/hle_observer.hpp
 	$(CXX) $(CXXFLAGS) -DSHINKI_STRING_CAPTURE -c $(OBJOUT)$@ $<

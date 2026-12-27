@@ -135,7 +135,10 @@ static int LibretroMkdir(const char *path) noexcept {
 namespace File {
 
 #ifdef HAVE_LIBRETRO_VFS
+// Directory metadata must use the same grant as the libretro file streams.
+const retro_vfs_interface *shinkiDirectoryVFS = nullptr;
 void InitLibretroVFS(const struct retro_vfs_interface_info *vfs) noexcept {
+	shinkiDirectoryVFS = vfs->required_interface_version >= 3 ? vfs->iface : nullptr;
 	filestream_vfs_init(vfs);
 	path_vfs_init(vfs);
 	LibretroMkdirCallback = vfs->required_interface_version >= 3 ? vfs->iface->mkdir : nullptr;

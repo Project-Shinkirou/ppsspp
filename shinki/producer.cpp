@@ -15,6 +15,8 @@ static_assert(ShinkiEmuCORE_LAYOUT == 0x53484b4900040002ULL, "CoreKit v4 layout 
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
+#include <fstream>
+#include <cstring>
 #include "bridge.hpp"
 #include "caption.hpp"
 #include "hle_text.hpp"
@@ -71,29 +73,7 @@ fs::path module_directory() {
 #endif
 }
 
-bool resolve(const std::string &root, RetroGame *game, bool prepare) {
-    const auto dir = fs::u8path(root);
-    if (!fs::is_directory(dir)) return false;
-    fs::path content;
-    // The desktop ISO importer returns the directory containing PSP_GAME.
-    const auto disc = dir / "PSP_GAME";
-    const auto sys = disc / "SYSDIR";
-    const auto boot = sys / "EBOOT.BIN";
-    if (!fs::is_symlink(disc) && !fs::is_symlink(sys) &&
-        !fs::is_symlink(boot) && fs::is_regular_file(boot))
-        content = dir;
-    for (const auto &entry : fs::directory_iterator(dir)) {
-        if (!entry.is_regular_file() || entry.is_symlink()) continue;
-        auto ext = entry.path().extension().u8string();
-        std::transform(ext.begin(), ext.end(), ext.begin(),
-            [](unsigned char c) { return char(std::tolower(c)); });
-        if (ext != ".iso" && ext != ".cso" && ext != ".pbp" && ext != ".chd"
-            && ext != ".elf" && ext != ".prx") continue;
-        if (!content.empty()) return false;
-        content = entry.path();
-    }
-    if (content.empty()) return false;
-    if (!prepare) return true;
+bool prepareSystem(RetroGame *game) {
     auto base = module_directory();
     if (base.empty()) return false;
     auto system = base / "system";
@@ -102,13 +82,107 @@ bool resolve(const std::string &root, RetroGame *game, bool prepare) {
     if (!fs::exists(system)) system = base.parent_path().parent_path() / "cores" / "ppsspp" / "Resources" / "system";
 #endif
     if (!fs::is_regular_file(system / "PPSSPP" / "compat.ini")) return false;
+    game->system = system.u8string();
+    return true;
+}
+
+bool media(const RetroMedia &image, RetroGame *game) {
+    auto ext = fs::u8path(image.name).extension().u8string();
+    std::transform(ext.begin(), ext.end(), ext.begin(),
+        [](unsigned char c) { return char(std::tolower(c)); });
+    char header[40];
+    if (ext == ".iso") {
+        if (image.length < 0x8800 || !image.read(0x8000, header, sizeof(header)) ||
+            std::memcmp(header, "\x01" "CD001\x01", 7) ||
+            std::memcmp(header + 8, "PSP GAME", 8)) return false;
+    } else if (!image.read(0, header, sizeof(header)) ||
+               !((ext == ".cso" && !std::memcmp(header, "CISO", 4)) ||
+                 (ext == ".chd" && !std::memcmp(header, "MComprHD", 8)) ||
+                 (ext == ".pbp" && !std::memcmp(header, "\0PBP", 4)))) {
+        return false;
+    }
+    return !game || prepareSystem(game);
+}
+
+bool directory(RetroTree &tree, RetroGame *game) {
+    RetroMedia boot;
+    if (tree.find("PSP_GAME/SYSDIR/EBOOT.BIN", boot)) {
+        uint8_t header[20];
+        if (boot.directory || !boot.read(0, header, sizeof(header))) return false;
+        if (std::memcmp(header, "~PSP", 4) &&
+            (std::memcmp(header, "\x7f" "ELF", 4) || header[18] != 8 || header[19] != 0))
+            return false;
+        tree.launch.clear();
+        return !game || prepareSystem(game);
+    }
+    RetroTree::Entries files;
+    if (!tree.list("", files)) return false;
+    const RetroMedia *selected = nullptr;
+    for (const auto &file : files) {
+        if (file.directory || !media(file, nullptr)) continue;
+        if (selected) return false;
+        selected = &file;
+    }
+    if (!selected) return false;
+    tree.launch = selected->name;
+    return !game || prepareSystem(game);
+}
+
+bool resolve(const std::string &root, RetroGame *game, bool prepare) {
+    const auto selected = fs::u8path(root);
+    const bool image = fs::is_regular_file(selected);
+    const auto dir = image ? selected.parent_path() : selected;
+    fs::path content;
+    if (image) {
+        auto ext = selected.extension().u8string();
+        std::transform(ext.begin(), ext.end(), ext.begin(),
+            [](unsigned char c) { return char(std::tolower(c)); });
+        if (fs::is_symlink(selected)) return false;
+        std::ifstream input(selected, std::ios::binary);
+        if (ext == ".iso") {
+            char volume[2048];
+            if (!input.seekg(0x8000).read(volume, sizeof(volume)) ||
+                std::memcmp(volume, "\x01" "CD001\x01", 7) ||
+                std::memcmp(volume + 8, "PSP GAME", 8)) return false;
+        } else {
+            // The host verifies the decoded UMD or PBP section table.
+            // Recheck the selected container without enumerating siblings.
+            char header[40];
+            if (!input.read(header, sizeof(header))) return false;
+            if (!((ext == ".cso" && !std::memcmp(header, "CISO", 4)) ||
+                  (ext == ".chd" && !std::memcmp(header, "MComprHD", 8)) ||
+                  (ext == ".pbp" && !std::memcmp(header, "\0PBP", 4)))) return false;
+        }
+        content = selected;
+    } else {
+        if (!fs::is_directory(dir)) return false;
+        // The desktop ISO importer returns the directory containing PSP_GAME.
+        const auto disc = dir / "PSP_GAME";
+        const auto sys = disc / "SYSDIR";
+        const auto boot = sys / "EBOOT.BIN";
+        if (!fs::is_symlink(disc) && !fs::is_symlink(sys) &&
+            !fs::is_symlink(boot) && fs::is_regular_file(boot))
+            content = dir;
+        for (const auto &entry : fs::directory_iterator(dir)) {
+            if (!entry.is_regular_file() || entry.is_symlink()) continue;
+            auto ext = entry.path().extension().u8string();
+            std::transform(ext.begin(), ext.end(), ext.begin(),
+                [](unsigned char c) { return char(std::tolower(c)); });
+            if (ext != ".iso" && ext != ".cso" && ext != ".pbp" && ext != ".chd"
+                && ext != ".elf" && ext != ".prx") continue;
+            if (!content.empty()) return false;
+            content = entry.path();
+        }
+    }
+    if (content.empty()) return false;
+    if (!prepare) return true;
+    if (!prepareSystem(game)) return false;
     const auto saves = dir / ".shinki" / "ppsspp";
     for (const auto &p : {dir / ".shinki", saves}) {
         if (fs::is_symlink(p)) return false;
         fs::create_directory(p);
     }
     game->content = content.u8string();
-    game->system = system.u8string();
     game->save = saves.u8string();
     return true;
 }
@@ -136,4 +210,4 @@ void flushHook() {
 } // namespace
 
 const RetroProducer producer = {"psp", "ppsspp", "PPSSPP", "Sony PSP",
-    "psp-umd", resolve, installHook, flushHook, SHINKI_VERSION, defaults, false};
+    "psp-umd", resolve, installHook, flushHook, SHINKI_VERSION, defaults, false, media, false, directory};
