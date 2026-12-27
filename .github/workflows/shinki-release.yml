@@ -1,7 +1,7 @@
 name: ppsspp release candidates
 on:
   push:
-    tags: ['2.0.1-shinki-7']
+    branches: ['release/ppsspp-seq8']
 permissions:
   contents: read
 jobs:
@@ -50,9 +50,9 @@ jobs:
         env:
           CORE_PLUGIN: ppsspp
           CORE_TARGET: ${{ matrix.target }}
-          CORE_COMMIT: ${{ github.sha }}
-          COREKIT_REV: 3ba9bdbf92c73ce9da0954f90c7561cdd728201b
-          SHINKI_RELEASE_TAG: ${{ github.ref_name }}
+          CORE_COMMIT: 7b366a9dabe86f33695664e9b12a60a2390aa17e
+          COREKIT_REV: 281c8a936f3ee644a36f08f85b73b94b412b80ce
+          SHINKI_RELEASE_TAG: 2.0.2-shinki-8
         run: |
           set -euo pipefail
           export GIT_TERMINAL_PROMPT=0
