@@ -313,8 +313,8 @@ if(ANDROID)
 endif()
 
 # naett wraps a native HTTPS implementation per platform: WinHTTP on Windows, the Java
-# APIs on Android, NSURLSession on macOS, and libcurl elsewhere.
-if(WIN32 OR ANDROID OR (APPLE AND NOT IOS))
+# APIs on Android, NSURLSession on Apple platforms, and libcurl elsewhere.
+if(WIN32 OR ANDROID OR APPLE)
 	# Nothing to do, these need no external library.
 elseif(UNIX AND NOT APPLE AND NOT LIBRETRO)
 	# We only need the curl headers at build time - libcurl itself is loaded with dlopen
@@ -1433,6 +1433,7 @@ if(UNITTEST)
 		unittest/TestVertexJit.h
 		unittest/TestVFS.cpp
 		unittest/TestZipSlip.cpp
+		unittest/TestAchievements.cpp
 		unittest/TestPS1Eboot.cpp
 		unittest/TestLzrc.cpp
 		unittest/TestKirk.cpp
@@ -1465,6 +1466,10 @@ if(UNITTEST)
 		target_sources(PPSSPPUnitTest PRIVATE
 			Windows/CaptureDevice.cpp
 			Windows/CaptureDevice.h
+			Windows/Hid/DualShock.cpp
+			Windows/Hid/DualShock.h
+			Windows/Hid/HidCommon.cpp
+			Windows/Hid/HidCommon.h
 		)
 	endif()
 	target_link_libraries(PPSSPPUnitTest ${COCOA_LIBRARY} ${QUARTZ_CORE_LIBRARY} ${IOKIT_LIBRARY} ${CMAKE_THREAD_LIBS_INIT} Common Core)
@@ -1478,15 +1483,13 @@ if(UNITTEST)
 		target_link_libraries(PPSSPPUnitTest ${FONTCONFIG_LIB_TARGET})
 	endif()
 	if(WIN32)
-		target_link_libraries(PPSSPPUnitTest d2d1 dwrite d3d11 mfuuid comctl32)
+		target_link_libraries(PPSSPPUnitTest d2d1 dwrite d3d11 mfuuid comctl32 hid)
 	endif()
 	setup_target_project(PPSSPPUnitTest unittest)
 	add_test(arm64_emitter PPSSPPUnitTest Arm64Emitter)
 	add_test(arm_emitter PPSSPPUnitTest ArmEmitter)
 	add_test(x64_emitter PPSSPPUnitTest X64Emitter)
 	add_test(vertex_jit PPSSPPUnitTest VertexJit)
-	add_test(asin PPSSPPUnitTest Asin)
-	add_test(sincos PPSSPPUnitTest SinCos)
 	add_test(vfpu_sincos PPSSPPUnitTest VFPUSinCos)
 	add_test(math_util PPSSPPUnitTest MathUtil)
 	add_test(parsers PPSSPPUnitTest Parsers)

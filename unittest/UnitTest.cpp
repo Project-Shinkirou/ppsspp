@@ -159,6 +159,8 @@
 #endif
 #if defined(_WIN32) && !PPSSPP_PLATFORM(UWP)
 #include "Common/Render/Text/draw_text_win.h"
+#include "Windows/Hid/DualShock.h"
+#include "Windows/Hid/HidCommon.h"
 #endif
 #include "Common/Net/HTTPClient.h"
 #include "Common/Net/HTTPServer.h"
@@ -238,8 +240,12 @@ PermissionStatus System_GetPermissionStatus(SystemPermission permission) { retur
 
 // TODO: To avoid having to define these here, these should probably be turned into system "requests".
 // To clear the secret entirely, just save an empty string.
-bool NativeSaveSecret(std::string_view nameOfSecret, std::string_view data) { return false; }
-std::string NativeLoadSecret(std::string_view nameOfSecret) { return ""; }
+static std::map<std::string, std::string> g_testSecrets;
+bool NativeSaveSecret(std::string_view nameOfSecret, std::string_view data) {
+	g_testSecrets[std::string(nameOfSecret)] = data;
+	return true;
+}
+std::string NativeLoadSecret(std::string_view nameOfSecret) { return g_testSecrets[std::string(nameOfSecret)]; }
 
 #if PPSSPP_PLATFORM(ANDROID)
 JNIEnv *getEnv() {
@@ -635,6 +641,18 @@ bool TestUtf8() {
 	EXPECT_TRUE(AnyEmojiInString("\xE2\x98\x80\xEF\xB8\x8F", 6));  // sun + U+FE0F
 	EXPECT_FALSE(AnyEmojiInString("\xE2\x98\x80 sun", 7));
 	EXPECT_FALSE(AnyEmojiInString("\xF0\xA0\x80\x80", 4));  // CJK extension B
+
+	// Search ignores case in Latin, Greek and Cyrillic text.
+	static const uint32_t casePairs[][2] = {
+		{ 'A', 'a' }, { 0xFF21, 'a' }, { 0xC9, 0xE9 }, { 0x141, 0x142 }, { 0x17D, 0x17E }, { 0x1EC6, 0x1EC7 },
+		{ 0x130, 'i' }, { 'I', 0x131 },  // Turkish dotted I and dotless i
+		{ 0x388, 0x3AD }, { 0x3A3, 0x3C3 }, { 0x3A3, 0x3C2 },  // Greek, with both small sigmas
+		{ 0x401, 0x451 }, { 0x42F, 0x44F },  // Cyrillic
+	};
+	for (const auto &pair : casePairs) {
+		EXPECT_TRUE(NormalizeForSearch(CodepointToUTF8(pair[0])) == NormalizeForSearch(CodepointToUTF8(pair[1])));
+	}
+	EXPECT_FALSE(NormalizeForSearch("\xC3\x97") == NormalizeForSearch("\xC3\xB7"));  // multiplication and division signs
 
 	return true;
 }
@@ -4598,6 +4616,7 @@ bool TestThreadManager();
 bool TestVFS();
 bool TestZipSlip();
 bool TestPS1Eboot();
+bool TestAchievementsLogin();
 bool TestLzrc();
 bool TestKirkEcdsa();
 bool TestKirkEcdsaBench();
@@ -5571,6 +5590,88 @@ static bool TestHTTPSplitHeaders() {
 	return true;
 }
 
+#if defined(_WIN32) && !PPSSPP_PLATFORM(UWP)
+static bool TestDualShockReports() {
+	// Left stick right, right stick up, DPAD right + cross, L1 + options, PS button and a frame
+	// counter, L2 half and R2 full.
+	static const u8 input[9] = {0xFF, 0x80, 0x80, 0x00, 0x22, 0x21, 0xFD, 0x80, 0xFF};
+	const u32 expectedButtons = PS_DPAD_RIGHT | PS_BTN_CROSS | PS_BTN_L1 | PS_BTN_OPTIONS | PS_BTN_PS_BUTTON;
+
+	struct Layout {
+		u8 header[3];
+		int headerSize;
+		int reportSize;
+	};
+	// USB, basic Bluetooth (as is, and padded to the longest report), and extended Bluetooth.
+	static const Layout layouts[] = {
+		{{0x01}, 1, 64},
+		{{0x01}, 1, 10},
+		{{0x01}, 1, 547},
+		{{0x11, 0xC0, 0x00}, 3, 547},
+	};
+	for (const Layout &layout : layouts) {
+		u8 data[547]{};
+		memcpy(data, layout.header, layout.headerSize);
+		memcpy(data + layout.headerSize, input, sizeof(input));
+		HIDControllerState state{};
+		EXPECT_TRUE(ParseDualShockReport(data, layout.reportSize, &state));
+		EXPECT_EQ_INT(state.stickAxes[HID_STICK_LX], 127);
+		EXPECT_EQ_INT(state.stickAxes[HID_STICK_LY], 0);
+		EXPECT_EQ_INT(state.stickAxes[HID_STICK_RX], 0);
+		EXPECT_EQ_INT(state.stickAxes[HID_STICK_RY], -128);
+		EXPECT_EQ_INT(state.triggerAxes[HID_TRIGGER_L2], 0x80);
+		EXPECT_EQ_INT(state.triggerAxes[HID_TRIGGER_R2], 0xFF);
+		EXPECT_EQ_HEX(state.buttons, expectedButtons);
+	}
+
+	// Reports without input data, unknown ones and short ones must leave the state alone.
+	u8 data[547]{};
+	HIDControllerState state{};
+	state.buttons = PS_BTN_CROSS;
+	data[0] = 0x11;
+	data[1] = 0x40;
+	EXPECT_FALSE(ParseDualShockReport(data, sizeof(data), &state));
+	data[1] = 0xC0;
+	EXPECT_FALSE(ParseDualShockReport(data, 11, &state));
+	data[0] = 0x05;
+	EXPECT_FALSE(ParseDualShockReport(data, sizeof(data), &state));
+	data[0] = 0x01;
+	EXPECT_FALSE(ParseDualShockReport(data, 3, &state));
+	EXPECT_FALSE(ParseDualShockReport(data, 0, &state));
+	EXPECT_EQ_HEX(state.buttons, (u32)PS_BTN_CROSS);
+	return true;
+}
+#endif
+
+static bool TestRenameReplace() {
+	const Path src("unittest_rename_src.tmp");
+	const Path dest("unittest_rename_dest.tmp");
+	File::Delete(src, true);
+	File::Delete(dest, true);
+
+	std::string data;
+	// No destination yet.
+	EXPECT_TRUE(File::WriteStringToFile(false, "first", src));
+	EXPECT_TRUE(File::RenameReplace(src, dest));
+	EXPECT_FALSE(File::Exists(src));
+	EXPECT_TRUE(File::ReadBinaryFileToString(dest, &data));
+	EXPECT_EQ_STR(data, std::string("first"));
+
+	// Replacing an existing, longer file.
+	EXPECT_TRUE(File::WriteStringToFile(false, "2nd", src));
+	EXPECT_TRUE(File::RenameReplace(src, dest));
+	EXPECT_FALSE(File::Exists(src));
+	EXPECT_TRUE(File::ReadBinaryFileToString(dest, &data));
+	EXPECT_EQ_STR(data, std::string("2nd"));
+
+	// A missing source leaves the destination alone.
+	EXPECT_FALSE(File::RenameReplace(src, dest));
+	EXPECT_TRUE(File::Exists(dest));
+
+	EXPECT_TRUE(File::Delete(dest));
+	return true;
+}
+
 TestItem availableTests[] = {
 #if PPSSPP_ARCH(ARM64) || PPSSPP_ARCH(AMD64) || PPSSPP_ARCH(X86)
 	TEST_ITEM(Arm64Emitter),
@@ -5671,6 +5772,7 @@ TestItem availableTests[] = {
 	TEST_ITEM(CmdLine),
 	TEST_ITEM(ZipSlip),
 	TEST_ITEM(PS1Eboot),
+	TEST_ITEM(AchievementsLogin),
 	TEST_ITEM(Lzrc),
 	TEST_ITEM(KirkEcdsa),
 	TEST_ITEM(KirkEcdsaBench),
@@ -5701,6 +5803,10 @@ TestItem availableTests[] = {
 	TEST_ITEM(StereoResamplerExcessDrop),
 	TEST_ITEM(IconCacheLoad),
 	TEST_ITEM(HTTPSplitHeaders),
+#if defined(_WIN32) && !PPSSPP_PLATFORM(UWP)
+	TEST_ITEM(DualShockReports),
+#endif
+	TEST_ITEM(RenameReplace),
 };
 
 int main(int argc, const char *argv[]) {
