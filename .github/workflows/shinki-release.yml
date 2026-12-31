@@ -1,71 +1,73 @@
-name: ppsspp release candidates
+name: CoreKit verification and release
+
 on:
   push:
-    tags: ['2.0.1-shinki-7']
+    tags: ['*-shinki-*']
+  pull_request:
+    branches: [shinki]
+    paths-ignore: ['**/*.md', 'docs/**']
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Single target triple for a read-only check (defaults to the first reviewed target)
+        type: string
+        required: false
+
 permissions:
   contents: read
+
+concurrency:
+  group: corekit-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  platform:
-    if: github.repository == 'Project-Shinkirou/ppsspp' && github.event.created && !github.event.deleted
+  plan:
+    if: github.repository == 'Project-Shinkirou/ppsspp' && (github.event_name != 'push' || (github.event.created && !github.event.deleted && github.ref_type == 'tag'))
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.targets.outputs.matrix }}
+      targets: ${{ steps.targets.outputs.targets }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: targets
+        env:
+          TARGET: ${{ inputs.target }}
+          RUNNERS: ${{ vars.SHINKI_BUILD_RUNNERS }}
+        run: python3 -B .shinki/plan.py
+
+  build:
+    needs: plan
     strategy:
       fail-fast: false
-      max-parallel: 2
-      matrix:
-        include:
-          - { runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
-          - { runner: windows-2022, target: x86_64-pc-windows-msvc }
-          - { runner: ubuntu-24.04, target: aarch64-linux-android }
-          - { runner: ubuntu-24.04, target: x86_64-linux-android }
-          - { runner: ubuntu-24.04, target: aarch64-unknown-linux-ohos }
-          - { runner: ubuntu-24.04, target: x86_64-unknown-linux-ohos }
-          - { runner: ubuntu-24.04, target: wasm32-unknown-emscripten }
-          - { runner: macos-15, target: aarch64-apple-darwin }
-          - { runner: macos-15-intel, target: x86_64-apple-darwin }
-          - { runner: macos-15, target: aarch64-apple-ios }
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 180
-    steps:
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-      - name: Configure host dependencies
-        shell: bash
-        env:
-          CORE_TARGET: ${{ matrix.target }}
-        run: |
-          set -euo pipefail
-          case "$CORE_TARGET" in
-            *-linux-android)
-              ndk=30.0.16248370
-              if [[ ! -d "$ANDROID_HOME/ndk/$ndk" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk"; fi
-              echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
-              ;;
-            x86_64-unknown-linux-gnu)
-              sudo apt-get update -qq
-              sudo apt-get install -y libgl-dev libx11-dev zlib1g-dev
-              ;;
-          esac
-      - name: Build and verify the pinned producer
-        shell: bash
-        env:
-          CORE_PLUGIN: ppsspp
-          CORE_TARGET: ${{ matrix.target }}
-          CORE_COMMIT: ${{ github.sha }}
-          COREKIT_REV: 3ba9bdbf92c73ce9da0954f90c7561cdd728201b
-          SHINKI_RELEASE_TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          export GIT_TERMINAL_PROMPT=0
-          git init -q corekit
-          git -C corekit remote add origin https://github.com/Project-Shinkirou/ShinkiEMU-CoreKit.git
-          git -C corekit fetch --quiet --no-tags --depth=1 origin "$COREKIT_REV"
-          git -C corekit checkout -q --detach FETCH_HEAD
-          test "$(git -C corekit rev-parse HEAD)" = "$COREKIT_REV"
-          bash corekit/tools/core-ci/forgejo-libretro.sh
-      - name: Retain verified candidate and receipt
-        uses: actions/upload-artifact@v7
-        with:
-          name: candidate-${{ matrix.target }}
-          path: core-artifact/
-          if-no-files-found: error
-          retention-days: 7
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    uses: Project-Shinkirou/ShinkiEMU-CoreKit/.github/workflows/core-ci.yml@0799e98441e2d7ae71405dd9f212df2a72a4225e
+    with:
+      corekit-rev: 0799e98441e2d7ae71405dd9f212df2a72a4225e
+      attribution: .shinki/attribution.json
+      upload: ${{ github.event_name == 'push' && github.ref_type == 'tag' && github.event.created }}
+      platform-setup: true
+      submodules: 'false'
+      runner: ${{ matrix.runner }}
+      target: ${{ matrix.target }}
+      mode: ${{ matrix.mode }}
+      archive-signed-input: ${{ matrix.mode == 'signed-input' }}
+      producer: shinki-ppsspp-producer
+      plugin-id: ppsspp
+
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created
+    needs: [plan, build]
+    permissions:
+      contents: write
+      actions: read
+    uses: Project-Shinkirou/ShinkiEMU-CoreKit/.github/workflows/core-publish.yml@0799e98441e2d7ae71405dd9f212df2a72a4225e
+    with:
+      corekit-rev: 0799e98441e2d7ae71405dd9f212df2a72a4225e
+      plugin-id: ppsspp
+      attribution: .shinki/attribution.json
+      targets: ${{ needs.plan.outputs.targets }}
+      artifact-pattern: '*-ppsspp-*'
